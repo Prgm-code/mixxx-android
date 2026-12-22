@@ -1362,7 +1362,7 @@ void LoopingControl::slotBeatLoopToggleControl(
         return;
     }
     if (m_bLoopingEnabled) {
-        BeatLoopingControl* pActiveBeatLoop = atomicLoadRelaxed(m_pActiveBeatLoop);
+        BeatLoopingControl* pActiveBeatLoop = m_pActiveBeatLoop.loadRelaxed();
         const LoopInfo loopInfo = m_loopInfo.getValue();
         const bool currentLoopHasThisSize =
                 findBeatloopSizeForLoop(loopInfo.startPosition, loopInfo.endPosition) ==

@@ -200,12 +200,12 @@ bool WaveformRendererStemGpu::init() {
     m_pStemMute.clear();
     m_stackOrder.resize(mixxx::kMaxSupportedStems);
     std::iota(m_stackOrder.begin(), m_stackOrder.end(), 0);
-    if (m_waveformRenderer->getGroup().isEmpty()) {
+    if (m_pWaveformRenderer->getGroup().isEmpty()) {
         return true;
     }
     for (int stemIdx = 0; stemIdx < mixxx::kMaxSupportedStems; stemIdx++) {
         const QString stemGroup =
-                EngineDeck::getGroupForStem(m_waveformRenderer->getGroup(), stemIdx);
+                EngineDeck::getGroupForStem(m_pWaveformRenderer->getGroup(), stemIdx);
         m_pStemGain.emplace_back(
                 std::make_unique<ControlProxy>(stemGroup, QStringLiteral("volume")));
         m_pStemMute.emplace_back(
@@ -263,7 +263,7 @@ bool WaveformRendererStemGpu::updateTexture(const ConstWaveformPointer& pWavefor
                     m_textureAge.elapsed() < waveformgpudata::kAnalysisUploadMillis)) {
         return true;
     }
-    rendergraph::Context* pContext = m_waveformRenderer->getContext();
+    rendergraph::Context* pContext = m_pWaveformRenderer->getContext();
     if (!pContext) {
         return false;
     }
@@ -286,7 +286,7 @@ bool WaveformRendererStemGpu::updateTexture(const ConstWaveformPointer& pWavefor
 }
 
 bool WaveformRendererStemGpu::preprocessInner() {
-    const TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    const TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         return false;
     }
@@ -303,8 +303,8 @@ bool WaveformRendererStemGpu::preprocessInner() {
         return false;
     }
 
-    const float devicePixelRatio = m_waveformRenderer->getDevicePixelRatio();
-    const int pixelLength = static_cast<int>(m_waveformRenderer->getLength() * devicePixelRatio);
+    const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const int pixelLength = static_cast<int>(m_pWaveformRenderer->getLength() * devicePixelRatio);
     const int stripCount = static_cast<int>(static_cast<float>(pixelLength) / kPixelPerStrip);
     if (stripCount <= 0) {
         return false;
@@ -313,9 +313,9 @@ bool WaveformRendererStemGpu::preprocessInner() {
     // As in WaveformRendererStem
     const int visualFramesSize = dataSize / 2;
     const double firstVisualFrame =
-            m_waveformRenderer->getFirstDisplayedPosition() * visualFramesSize;
+            m_pWaveformRenderer->getFirstDisplayedPosition() * visualFramesSize;
     const double lastVisualFrame =
-            m_waveformRenderer->getLastDisplayedPosition() * visualFramesSize;
+            m_pWaveformRenderer->getLastDisplayedPosition() * visualFramesSize;
     const double visualIncrementPerPixel =
             (lastVisualFrame - firstVisualFrame) / static_cast<double>(stripCount);
     if (visualIncrementPerPixel == 0.0) {
@@ -329,7 +329,7 @@ bool WaveformRendererStemGpu::preprocessInner() {
     float midGain = 1.0f;
     float highGain = 1.0f;
     getGains(&allGain, &lowGain, &midGain, &highGain);
-    const float breadth = static_cast<float>(m_waveformRenderer->getBreadth());
+    const float breadth = static_cast<float>(m_pWaveformRenderer->getBreadth());
     const float stemBreadth = m_splitStemTracks ? breadth / 4.0f : 0.0f;
     const float halfBreadth = (m_splitStemTracks ? stemBreadth : breadth) / 2.0f;
 
@@ -341,7 +341,7 @@ bool WaveformRendererStemGpu::preprocessInner() {
     }
 
     // The gain of the fill of each stem, as in WaveformRendererStem
-    const uint selectedStems = m_waveformRenderer->getSelectedStems();
+    const uint selectedStems = m_pWaveformRenderer->getSelectedStems();
     float gains[kStems] = {1.f, 1.f, 1.f, 1.f};
     QVector4D colors[kStems];
     for (int stem = 0; stem < kStems; ++stem) {

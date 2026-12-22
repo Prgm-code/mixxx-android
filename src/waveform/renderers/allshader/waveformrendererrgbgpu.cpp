@@ -186,7 +186,7 @@ bool WaveformRendererRGBGpu::updateTexture(const ConstWaveformPointer& pWaveform
                     m_textureAge.elapsed() < waveformgpudata::kAnalysisUploadMillis)) {
         return true;
     }
-    rendergraph::Context* pContext = m_waveformRenderer->getContext();
+    rendergraph::Context* pContext = m_pWaveformRenderer->getContext();
     if (!pContext) {
         return false;
     }
@@ -207,7 +207,7 @@ bool WaveformRendererRGBGpu::updateTexture(const ConstWaveformPointer& pWaveform
 }
 
 bool WaveformRendererRGBGpu::preprocessInner() {
-    const TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    const TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         return false;
     }
@@ -226,8 +226,8 @@ bool WaveformRendererRGBGpu::preprocessInner() {
     }
 #endif
 
-    const float devicePixelRatio = m_waveformRenderer->getDevicePixelRatio();
-    const int length = static_cast<int>(m_waveformRenderer->getLength());
+    const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const int length = static_cast<int>(m_pWaveformRenderer->getLength());
     const int pixelLength = static_cast<int>(length * devicePixelRatio);
     if (pixelLength <= 0) {
         return false;
@@ -236,9 +236,9 @@ bool WaveformRendererRGBGpu::preprocessInner() {
     // As in WaveformRendererRGB
     const int visualFramesSize = dataSize / 2;
     const double firstVisualFrame =
-            m_waveformRenderer->getFirstDisplayedPosition() * visualFramesSize;
+            m_pWaveformRenderer->getFirstDisplayedPosition() * visualFramesSize;
     const double lastVisualFrame =
-            m_waveformRenderer->getLastDisplayedPosition() * visualFramesSize;
+            m_pWaveformRenderer->getLastDisplayedPosition() * visualFramesSize;
     const double visualIncrementPerPixel =
             (lastVisualFrame - firstVisualFrame) / static_cast<double>(pixelLength);
     if (visualIncrementPerPixel == 0.0) {
@@ -252,7 +252,7 @@ bool WaveformRendererRGBGpu::preprocessInner() {
     float midGain = 1.0f;
     float highGain = 1.0f;
     getGains(&allGain, &lowGain, &midGain, &highGain);
-    const float halfBreadth = static_cast<float>(m_waveformRenderer->getBreadth()) / 2.0f;
+    const float halfBreadth = static_cast<float>(m_pWaveformRenderer->getBreadth()) / 2.0f;
 
     if (!updateTexture(pWaveform)) {
         return false;

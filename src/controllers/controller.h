@@ -2,10 +2,10 @@
 
 #include <QElapsedTimer>
 #include <QMutex>
+#include <QMutexLocker>
 
 #include "controllers/controllermappinginfo.h"
 #include "controllers/legacycontrollermapping.h"
-#include "util/compatibility/qmutex.h"
 #include "util/duration.h"
 #include "util/runtimeloggingcategory.h"
 
@@ -52,7 +52,7 @@ class Controller : public QObject {
         // and than adopted again via setMapping()
         // The GUI thread reads this while the controller thread may assign it,
         // and copying a shared_ptr concurrently with an assignment is a data race.
-        const auto locker = lockMutex(&m_mutableMappingMutex);
+        const auto locker = QMutexLocker(&m_mutableMappingMutex);
         return m_pMutableMapping;
     }
 
@@ -177,7 +177,7 @@ class Controller : public QObject {
     std::shared_ptr<LegacyControllerMapping> m_pMutableMapping;
 
     void setMutableMapping(std::shared_ptr<LegacyControllerMapping> pMapping) {
-        const auto locker = lockMutex(&m_mutableMappingMutex);
+        const auto locker = QMutexLocker(&m_mutableMappingMutex);
         m_pMutableMapping = std::move(pMapping);
     }
 

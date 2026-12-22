@@ -503,7 +503,7 @@ void ControllerManager::slotPollDevices() {
 }
 
 bool ControllerManager::isKnownController(Controller* pController) const {
-    const auto locker = lockMutex(&m_mutex);
+    const auto locker = QMutexLocker(&m_mutex);
     return pController && m_controllers.contains(pController);
 }
 
