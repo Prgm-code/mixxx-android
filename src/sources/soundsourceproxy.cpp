@@ -348,6 +348,9 @@ QStringList SoundSourceProxy::getFileSuffixesForFileType(
     for (const QMimeType& mimeType : mimeTypes) {
         fileSuffixes.append(mimeType.suffixes());
     }
+    if (fileType == QStringLiteral("ogg")) {
+        fileSuffixes.removeAll(QStringLiteral("opus"));
+    }
     fileSuffixes.append(fileType);
     fileSuffixes.removeDuplicates();
     return fileSuffixes;

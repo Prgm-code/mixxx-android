@@ -1163,6 +1163,14 @@ TEST_F(SoundSourceProxyTest, fileTypeWithCorrespondingSuffix) {
     }
 }
 
+TEST_F(SoundSourceProxyTest, opusSuffixRequiresOpusProvider) {
+    const auto opus = QStringLiteral("opus");
+    EXPECT_FALSE(SoundSourceProxy::getFileSuffixesForFileType(QStringLiteral("ogg"))
+                         .contains(opus));
+    EXPECT_EQ(SoundSourceProxy::isFileTypeSupported(opus),
+            SoundSourceProxy::isFileSuffixSupported(opus));
+}
+
 TEST_F(SoundSourceProxyTest, fileSuffixWithDifferingType) {
     const std::tuple<QString, QString> fileSuffixesWithDifferingTypes[] = {
             {QStringLiteral("aif"), QStringLiteral("aiff")},
