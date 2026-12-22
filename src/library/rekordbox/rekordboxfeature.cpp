@@ -1076,13 +1076,6 @@ void readAnalyze(TrackPointer track,
                     if (hotCueIndex > lastHotCueIndex) {
                         lastHotCueIndex = hotCueIndex;
                     }
-                    const auto endPosition =
-                            cueEntry->type() == rekordbox_anlz_t::CUE_ENTRY_TYPE_LOOP
-                            ? mixxx::audio::FramePos(sampleRateKhz *
-                                      static_cast<double>(std::max(1,
-                                              static_cast<int>(cueEntry->loop_time()) -
-                                                      timingOffset)))
-                            : mixxx::audio::kInvalidFramePos;
                     setHotCue(
                             track,
                             position,
@@ -1158,15 +1151,6 @@ void readAnalyze(TrackPointer track,
                     if (hotCueIndex > lastHotCueIndex) {
                         lastHotCueIndex = hotCueIndex;
                     }
-                    const auto endPosition =
-                            cueExtendedEntry->type() ==
-                                            rekordbox_anlz_t::CUE_ENTRY_TYPE_LOOP
-                            ? mixxx::audio::FramePos(sampleRateKhz *
-                                      static_cast<double>(std::max(1,
-                                              static_cast<int>(
-                                                      cueExtendedEntry->loop_time()) -
-                                                      timingOffset)))
-                            : mixxx::audio::kInvalidFramePos;
                     setHotCue(track,
                             position,
                             endPosition,
