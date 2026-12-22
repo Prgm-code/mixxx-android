@@ -8,6 +8,9 @@
 
 #include "analyzer/analyzersilence.h"
 #include "sources/audiosourcestereoproxy.h"
+#ifdef __FFMPEG__
+#include "sources/soundsourceffmpeg.h"
+#endif
 #include "sources/soundsourceproxy.h"
 #include "test/mixxxtest.h"
 #include "test/soundsourceproviderregistration.h"
@@ -838,9 +841,10 @@ TEST_F(SoundSourceProxyTest, firstSoundTest) {
     struct RefFirstSound {
         QString path;
         SINT firstSoundSample;
+        SINT ffmpegFirstSoundSample = firstSoundSample;
     };
 
-    RefFirstSound refs[] = {{QStringLiteral("cover-test-øé~ł€˚.aiff"), 1166},
+    QList<RefFirstSound> refs = {{QStringLiteral("cover-test-øé~ł€˚.aiff"), 1166},
             {QStringLiteral("cover-test-øé~ł€˚-alac.caf"), 1166},
             {QStringLiteral("cover-test-øé~ł€˚.flac"), 1166},
             {QStringLiteral("cover-test-øé~ł€˚-itunes-12.3.0-aac.m4a"),
@@ -873,33 +877,34 @@ TEST_F(SoundSourceProxyTest, firstSoundTest) {
             {QStringLiteral("cover-test-øé~ł€˚-itunes-12.7.0-alac.m4a"), 1166},
             {QStringLiteral("cover-test-øé~ł€˚-png.mp3"),
 #if defined(__LINUX__)
-                    1752}, // MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_64BIT
+                    1752, 584}, // MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_64BIT
 #elif defined(__WINDOWS__)
-                    1752}, // MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_DEFAULT
+                    1752, 584}, // MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_DEFAULT
 #else
-                                    0}, // CoreAudio Version 11.7.8 (Build 20G1351)
+                    0, 584}, // CoreAudio Version 11.7.8 (Build 20G1351)
 #endif
 
             {QStringLiteral("cover-test-øé~ł€˚-vbr.mp3"),
 #if defined(__LINUX__) || defined(__WINDOWS__)
-                    3376}, // MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_64BIT
+                    3376, 1166}, // MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_64BIT
 #else
-                    2318}, // CoreAudio Version 11.7.8 (Build 20G1351)
+                    2318, 1166}, // CoreAudio Version 11.7.8 (Build 20G1351)
 #endif
             // 3326 MAD: MPEG Audio Decoder 0.15.1 (beta) NDEBUG FPM_DEFAULT
             // No offset compared to FPM_64BIT builds but rounding differences
             // https://github.com/mixxxdj/mixxx/issues/11888
-            // 1166 FFmpeg
 
             {QStringLiteral("cover-test-øé~ł€˚.ogg"), 1166},
 #ifdef __STEM__
             {QStringLiteral("cover-test.stem.mp4"), 1166},
             {QStringLiteral("cover-test.stem.m4a"), 1166},
 #endif
-            {QStringLiteral("cover-test-øé~ł€˚.opus"), 1268},
             {QStringLiteral("cover-test-øé~ł€˚.wav"), 1166},
             {QStringLiteral("cover-test-øé~ł€˚.wav"), 1166},
             {QStringLiteral("cover-test-øé~ł€˚.wv"), 1166}};
+    if (SoundSourceProxy::isFileTypeSupported(QStringLiteral("opus"))) {
+        refs.append({QStringLiteral("cover-test-øé~ł€˚.opus"), 1268});
+    }
 
     for (const auto& ref : refs) {
         QString filePath = getTestDir().filePath(
@@ -947,7 +952,14 @@ TEST_F(SoundSourceProxyTest, firstSoundTest) {
 
                 const SINT firstSoundSample = AnalyzerSilence::findFirstSoundInChunk(samples);
                 if (firstSoundSample < static_cast<SINT>(samples.size())) {
-                    EXPECT_EQ(firstSoundSample, ref.firstSoundSample)
+                    SINT expectedSample = ref.firstSoundSample;
+#ifdef __FFMPEG__
+                    if (dynamic_cast<const mixxx::SoundSourceProviderFFmpeg*>(
+                                providerRegistration.getProvider().get())) {
+                        expectedSample = ref.ffmpegFirstSoundSample;
+                    }
+#endif
+                    EXPECT_EQ(firstSoundSample, expectedSample)
                             << filePath.toStdString() << " "
                             << providerRegistration.getProvider()
                                        ->getDisplayName()
