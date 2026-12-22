@@ -86,6 +86,7 @@ case "$1" in
                 ccache \
                 cmake \
                 make \
+                openjdk-21-jdk-headless \
                 patchelf \
                 build-essential \
                 '^libxcb.*-dev' \
@@ -129,9 +130,21 @@ case "$1" in
                 ANDROID_NDK_HOME="${ANDROID_SDK}/ndk/${ANDROID_NDK}"
             fi
         fi
-        if [ -z "$JAVA_HOME" ]; then
-            JAVA_HOME=$(find /usr/lib/jvm -maxdepth 1 \( -name 'java-21-openjdk*' -o -name 'java-17-openjdk*' -o -name 'default-java' \) 2>/dev/null | head -n 1)
-        fi
+        # The Android Gradle plugin needs JDK 17 or 21. The default JDK can be
+        # newer (e.g. on the GitHub runners), so prefer an installed 21 or 17.
+        case "$("${JAVA_HOME}/bin/java" -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -n 1)" in
+            17|21) ;;
+            *)
+                for JDK_VERSION in 21 17; do
+                    JDK_HOME=$(find /usr/lib/jvm -maxdepth 1 \( -name "java-${JDK_VERSION}-openjdk*" -o -name "temurin-${JDK_VERSION}-jdk*" \) 2>/dev/null | sort | head -n 1)
+                    if [ -x "${JDK_HOME}/bin/javac" ]; then
+                        JAVA_HOME="${JDK_HOME}"
+                        break
+                    fi
+                done
+                [ -z "$JAVA_HOME" ] && [ -d /usr/lib/jvm/default-java ] && JAVA_HOME=/usr/lib/jvm/default-java
+                ;;
+        esac
         # CMake only checks that JAVA_HOME is set, not that it is a JDK.
         if [ ! -x "${JAVA_HOME}/bin/java" ]; then
             echo "WARNING: JAVA_HOME='${JAVA_HOME}' does not contain bin/java; install a JDK 17 or 21."
