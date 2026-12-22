@@ -85,7 +85,7 @@ Whether you're performing live sets using a USB DJ controller, mixing on the go 
 ## 🗂️ What was new in v1.8.0 & v1.7.0
 
 * **v1.8.0:** **Groove Station** (16-step sequencer & drum pads), **16 Samplers Station**, **Audio Matrix & DVS Timecode**, **Playback Foreground Service**, **Novation Launchpad X** support, playlist picker, and reduced startup time.
-* **v1.7.0:** **FX Station** (RMX-style Remix Effector), **Streaming Hub** (Deezer with ARL / Deemix, Beatport, SoundCloud, Spotify/Apple playlist import), **Visual MIDI Learn**, and **Multi-USB Audio** support (2 external CDJs).
+* **v1.7.0:** **FX Station** (RMX-style Remix Effector), **Streaming Hub** (Deezer catalog, Beatport, SoundCloud, Spotify/Apple playlist import), **Visual MIDI Learn**, and **Multi-USB Audio** support (2 external CDJs).
 
 ## 🗂️ What was new in v1.6.1
 

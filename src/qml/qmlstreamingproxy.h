@@ -55,9 +55,6 @@ class QmlStreamingProxy : public QObject {
     Q_PROPERTY(QString beatportToken READ beatportToken WRITE setBeatportToken NOTIFY beatportTokenChanged)
     Q_PROPERTY(QString soundCloudClientId READ soundCloudClientId WRITE setSoundCloudClientId NOTIFY soundCloudClientIdChanged)
     Q_PROPERTY(bool preferFullTrackMatching READ preferFullTrackMatching WRITE setPreferFullTrackMatching NOTIFY preferFullTrackMatchingChanged)
-    Q_PROPERTY(QString deemixServerUrl READ deemixServerUrl WRITE setDeemixServerUrl NOTIFY deemixServerUrlChanged)
-    Q_PROPERTY(QString deezerArl READ deezerArl WRITE setDeezerArl NOTIFY deezerArlChanged)
-    Q_PROPERTY(QString deezerAudioQuality READ deezerAudioQuality WRITE setDeezerAudioQuality NOTIFY deezerAudioQualityChanged)
     Q_PROPERTY(QString cacheDirectory READ cacheDirectory CONSTANT)
     Q_PROPERTY(qint64 cacheSizeBytes READ cacheSizeBytes NOTIFY cacheSizeChanged)
     Q_PROPERTY(int activeDownloadCount READ activeDownloadCount NOTIFY activeDownloadsChanged)
@@ -97,18 +94,6 @@ class QmlStreamingProxy : public QObject {
         return m_preferFullTrackMatching;
     }
     void setPreferFullTrackMatching(bool enable);
-
-    QString deemixServerUrl() const {
-        return m_deemixServerUrl;
-    }
-    void setDeemixServerUrl(const QString& url);
-
-    QString deezerArl() const {
-        return m_deezerArl;
-    }
-    void setDeezerArl(const QString& arl);
-    QString deezerAudioQuality() const { return m_deezerAudioQuality; }
-    void setDeezerAudioQuality(const QString& quality);
 
     bool isSubsonicConnected() const {
         return m_isSubsonicConnected;
@@ -187,9 +172,6 @@ class QmlStreamingProxy : public QObject {
     void beatportTokenChanged();
     void soundCloudClientIdChanged();
     void preferFullTrackMatchingChanged();
-    void deemixServerUrlChanged();
-    void deezerArlChanged();
-    void deezerAudioQualityChanged();
 
     void soundCloudSearchFinished(bool success, const QVariantList& tracks, const QString& errorString);
     void soundCloudTrendingFinished(bool success, const QVariantList& tracks, const QString& errorString);
@@ -229,18 +211,9 @@ class QmlStreamingProxy : public QObject {
     QString m_beatportToken;
     QString m_soundCloudClientId;
     bool m_preferFullTrackMatching{true};
-    QString m_deemixServerUrl;
-    QString m_deezerArl;
-    QString m_deezerAudioQuality{QStringLiteral("MP3_320")};
     QString m_cacheDir;
 
     void fetchSoundCloudClientId(std::function<void(const QString&)> callback);
-    void downloadDeezerWithArl(
-            const QString& trackId,
-            const QString& title,
-            const QString& artist,
-            const QString& targetDeck,
-            bool autoPlay);
     void matchAndDownloadFullTrack(
             const QString& title,
             const QString& artist,
@@ -248,8 +221,7 @@ class QmlStreamingProxy : public QObject {
             const QString& service,
             const QString& trackId,
             const QString& targetDeck,
-            bool autoPlay,
-            bool tryDeemix = true);
+            bool autoPlay);
     void downloadAndLoadDirect(
             const QString& streamUrl,
             const QString& service,

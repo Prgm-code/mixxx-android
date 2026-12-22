@@ -3324,7 +3324,6 @@ if(BUILD_TESTING)
       PRIVATE
         src/test/controller_mapping_file_handler_test.cpp
         src/test/controllerrenderingengine_test.cpp
-        src/test/deezerstreamdecodertest.cpp
         src/test/groovesynthtest.cpp
         src/test/tracksensetest.cpp
         src/test/qml/qmlstartupsmoketest.cpp
@@ -4262,10 +4261,6 @@ if(QML)
     SYSTEM
     PUBLIC lib/rigtorp/SPSCQueue/include lib/portaudio
   )
-  if(OPENSSL_INCLUDE_DIR)
-    target_include_directories(mixxx-qml-lib SYSTEM PRIVATE ${OPENSSL_INCLUDE_DIR})
-    target_link_libraries(mixxx-qml-lib PRIVATE ${OPENSSL_CRYPTO_LIBRARY})
-  endif()
 
   target_link_libraries(mixxx-qml-lib PUBLIC mixxx-proto)
   target_link_libraries(mixxx-qml-libplugin PUBLIC mixxx-proto)

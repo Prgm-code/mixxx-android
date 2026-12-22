@@ -7,16 +7,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkCookie>
-#include <QNetworkCookieJar>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QSaveFile>
 #include <QUrlQuery>
 
 #include "control/controlobject.h"
 #include "preferences/interface.h"
-#include "qml/deezerstreamdecoder.h"
 #include "sources/metadatasourcetaglib.h"
 #include "track/trackmetadata.h"
 #include "util/fileinfo.h"
@@ -35,9 +31,6 @@ const QString kSubsonicPassKey = QStringLiteral("SubsonicPassword");
 const QString kBeatportTokenKey = QStringLiteral("BeatportToken");
 const QString kSoundCloudClientIdKey = QStringLiteral("SoundCloudClientId");
 const QString kPreferFullTrackMatchingKey = QStringLiteral("PreferFullTrackMatching");
-const QString kDeemixServerUrlKey = QStringLiteral("DeemixServerUrl");
-const QString kDeezerArlKey = QStringLiteral("DeezerArl");
-const QString kDeezerAudioQualityKey = QStringLiteral("DeezerAudioQuality");
 const QString kDefaultSoundCloudClientId = QStringLiteral("iN5ffSanbMS4rYYxVJVZcQU5jdq8Fjmz");
 const QString kDefaultUserAgent = QStringLiteral("Mozilla/5.0 (Linux; Android 14; Mobile; Mixxx-DJ) AppleWebKit/537.36");
 } // namespace
@@ -67,28 +60,6 @@ QmlStreamingProxy::QmlStreamingProxy(QObject* parent)
         m_subsonicPassword = s_pConfig->getValue(ConfigKey(kStreamingGroup, kSubsonicPassKey), QString());
         m_beatportToken = s_pConfig->getValue(ConfigKey(kStreamingGroup, kBeatportTokenKey), QString());
         m_preferFullTrackMatching = s_pConfig->getValue(ConfigKey(kStreamingGroup, kPreferFullTrackMatchingKey), 1) != 0;
-        m_deemixServerUrl = s_pConfig->getValue(ConfigKey(kStreamingGroup, kDeemixServerUrlKey), QString());
-        m_deezerArl = s_pConfig->getValue(ConfigKey(kStreamingGroup, kDeezerArlKey), QString());
-        m_deezerAudioQuality = s_pConfig->getValue(ConfigKey(kStreamingGroup, kDeezerAudioQualityKey), QStringLiteral("MP3_320"));
-        if (m_deezerAudioQuality != QStringLiteral("MP3_320") &&
-                m_deezerAudioQuality != QStringLiteral("FLAC") &&
-                m_deezerAudioQuality != QStringLiteral("AUTO")) {
-            m_deezerAudioQuality = QStringLiteral("MP3_320");
-        }
-        if (m_deezerArl.isEmpty()) {
-            QFile arlFile(QStringLiteral("/sdcard/Mixxx/deezer_arl.txt"));
-            if (!arlFile.exists()) {
-                arlFile.setFileName(QStringLiteral("/storage/emulated/0/Mixxx/deezer_arl.txt"));
-            }
-            if (arlFile.exists() && arlFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                QString fileArl = QString::fromUtf8(arlFile.readAll()).trimmed();
-                if (!fileArl.isEmpty()) {
-                    setDeezerArl(fileArl);
-                    qInfo() << "QmlStreamingProxy: ARL de Deezer cargada exitosamente desde archivo deezer_arl.txt";
-                }
-                arlFile.close();
-            }
-        }
         QString savedScId = s_pConfig->getValue(ConfigKey(kStreamingGroup, kSoundCloudClientIdKey), QString());
         if (!savedScId.isEmpty()) {
             m_soundCloudClientId = savedScId;
@@ -183,42 +154,6 @@ void QmlStreamingProxy::setPreferFullTrackMatching(bool enable) {
             s_pConfig->setValue(ConfigKey(kStreamingGroup, kPreferFullTrackMatchingKey), enable ? 1 : 0);
         }
         emit preferFullTrackMatchingChanged();
-    }
-}
-
-void QmlStreamingProxy::setDeemixServerUrl(const QString& url) {
-    if (m_deemixServerUrl != url) {
-        m_deemixServerUrl = url;
-        if (s_pConfig) {
-            s_pConfig->setValue(ConfigKey(kStreamingGroup, kDeemixServerUrlKey), url);
-        }
-        emit deemixServerUrlChanged();
-    }
-}
-
-void QmlStreamingProxy::setDeezerArl(const QString& arl) {
-    if (m_deezerArl != arl) {
-        m_deezerArl = arl;
-        if (s_pConfig) {
-            s_pConfig->setValue(ConfigKey(kStreamingGroup, kDeezerArlKey), arl);
-        }
-        emit deezerArlChanged();
-    }
-}
-
-void QmlStreamingProxy::setDeezerAudioQuality(const QString& quality) {
-    QString normalized = quality.trimmed().toUpper();
-    if (normalized != QStringLiteral("MP3_320") &&
-            normalized != QStringLiteral("FLAC") &&
-            normalized != QStringLiteral("AUTO")) {
-        normalized = QStringLiteral("MP3_320");
-    }
-    if (m_deezerAudioQuality != normalized) {
-        m_deezerAudioQuality = normalized;
-        if (s_pConfig) {
-            s_pConfig->setValue(ConfigKey(kStreamingGroup, kDeezerAudioQualityKey), normalized);
-        }
-        emit deezerAudioQualityChanged();
     }
 }
 
@@ -1215,28 +1150,6 @@ QString QmlStreamingProxy::getCachedTrackPath(const QString& service, const QStr
     const QString safeId = sanitizeFileName(trackId);
     QDir dir(m_cacheDir);
     const QStringList files = dir.entryList(QDir::Files);
-    if (service == QStringLiteral("deezer")) {
-        const QString formatPrefix = QStringLiteral("[deezer_%1_").arg(safeId);
-        QStringList preferredFormats;
-        if (m_deezerAudioQuality == QStringLiteral("MP3_320")) {
-            preferredFormats << QStringLiteral("mp3_320]") << QStringLiteral("mp3_128]");
-        } else {
-            // FLAC and AUTO prefer the best available cached format.
-            preferredFormats << QStringLiteral("flac]") << QStringLiteral("mp3_320]") << QStringLiteral("mp3_128]");
-        }
-        for (const QString& formatSuffix : preferredFormats) {
-            const QString marker = formatPrefix + formatSuffix;
-            for (const QString& file : files) {
-                if (!file.endsWith(QStringLiteral(".part")) && file.contains(marker)) {
-                    const QString fullPath = dir.absoluteFilePath(file);
-                    if (QFileInfo(fullPath).size() > 1024) {
-                        return fullPath;
-                    }
-                }
-            }
-        }
-        // Fall through to legacy/Deemix [deezer_<trackId>] cache filenames
-    }
     const QString marker = QStringLiteral("[%1_%2]").arg(service, safeId);
     const QString legacyPrefix = service + QLatin1Char('_') + safeId;
     for (const QString& file : files) {
@@ -1257,41 +1170,10 @@ void QmlStreamingProxy::matchAndDownloadFullTrack(
         const QString& service,
         const QString& trackId,
         const QString& targetDeck,
-        bool autoPlay,
-        bool tryDeemix) {
+        bool autoPlay) {
     qInfo() << "QmlStreamingProxy: Buscando pista completa para:" << title << "por" << artist;
 
-    // 1. If Deemix server URL is configured, try Deemix API first
-    if (tryDeemix && !m_deemixServerUrl.trimmed().isEmpty()) {
-        QString deemixBase = m_deemixServerUrl.trimmed();
-        while (deemixBase.endsWith(QLatin1Char('/'))) {
-            deemixBase.chop(1);
-        }
-        QString deemixReqUrl = QStringLiteral("%1/api/getTrack?id=%2").arg(deemixBase, trackId);
-        QNetworkRequest req{QUrl(deemixReqUrl)};
-        req.setHeader(QNetworkRequest::UserAgentHeader, kDefaultUserAgent);
-        QNetworkReply* dReply = m_pNetworkManager->get(req);
-        connect(dReply, &QNetworkReply::finished, this, [this, dReply, title, artist, fallbackStreamUrl, service, trackId, targetDeck, autoPlay]() {
-            dReply->deleteLater();
-            if (dReply->error() == QNetworkReply::NoError) {
-                QJsonObject rootObj = QJsonDocument::fromJson(dReply->readAll()).object();
-                QString audioUrl = rootObj.value(QStringLiteral("downloadUrl")).toString();
-                if (audioUrl.isEmpty()) {
-                    audioUrl = rootObj.value(QStringLiteral("url")).toString();
-                }
-                if (!audioUrl.isEmpty()) {
-                    qInfo() << "QmlStreamingProxy: Coincidencia en Deemix encontrada:" << audioUrl;
-                    downloadAndLoadDirect(audioUrl, service, trackId, title, artist, targetDeck, autoPlay, false);
-                    return;
-                }
-            }
-            // If Deemix didn't return an audio URL, fall through to SoundCloud matching
-            matchAndDownloadFullTrack(title, artist, fallbackStreamUrl, service, trackId, targetDeck, autoPlay, false);
-        });
-        return;
-    }
-
-    // 2. SoundCloud cross-platform matching (downloads the complete full-length audio!)
+    // SoundCloud cross-platform matching (downloads the complete full-length audio!)
     QString cleanTitle = title;
     cleanTitle.remove(QRegularExpression(QStringLiteral(R"raw(\([^)]*\)|\[[^]]*\])raw")));
     QString query = (cleanTitle.trimmed() + QLatin1Char(' ') + artist.trimmed()).trimmed();
@@ -1346,330 +1228,6 @@ void QmlStreamingProxy::matchAndDownloadFullTrack(
         } else {
             emit downloadFailed(trackId, tr("No matching full track found for '%1'").arg(title));
         }
-    });
-}
-
-void QmlStreamingProxy::downloadDeezerWithArl(
-        const QString& trackId,
-        const QString& title,
-        const QString& artist,
-        const QString& targetDeck,
-        bool autoPlay) {
-    if (m_deezerArl.trimmed().isEmpty()) {
-        qWarning() << "QmlStreamingProxy: ARL de Deezer no configurada, usando fallback";
-        matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-        return;
-    }
-
-    qInfo() << "QmlStreamingProxy: Iniciando descarga directa Deezer con ARL para:" << trackId << title;
-
-    if (!m_pNetworkManager->cookieJar()) {
-        m_pNetworkManager->setCookieJar(new QNetworkCookieJar(m_pNetworkManager));
-    }
-    QList<QNetworkCookie> initialCookies;
-    QNetworkCookie arlCookie(QByteArrayLiteral("arl"), m_deezerArl.trimmed().toUtf8());
-    arlCookie.setDomain(QStringLiteral(".deezer.com"));
-    arlCookie.setPath(QStringLiteral("/"));
-    initialCookies.append(arlCookie);
-    m_pNetworkManager->cookieJar()->setCookiesFromUrl(initialCookies, QUrl(QStringLiteral("https://www.deezer.com")));
-
-    // Step 1: Obtain checkForm and license_token via deezer.getUserData with ARL cookie
-    QNetworkRequest userReq{QUrl(QStringLiteral("https://www.deezer.com/ajax/gw-light.php?method=deezer.getUserData&input=3&api_version=1.0&api_token=null"))};
-    userReq.setHeader(QNetworkRequest::UserAgentHeader, kDefaultUserAgent);
-    userReq.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    userReq.setRawHeader("Cookie", QStringLiteral("arl=%1").arg(m_deezerArl.trimmed()).toUtf8());
-
-    QNetworkReply* userReply = m_pNetworkManager->post(userReq, QByteArrayLiteral("{}"));
-    connect(userReply, &QNetworkReply::finished, this, [this, userReply, trackId, title, artist, targetDeck, autoPlay]() {
-        userReply->deleteLater();
-        if (userReply->error() != QNetworkReply::NoError) {
-            qWarning() << "QmlStreamingProxy: Error obteniendo sesión Deezer:" << userReply->errorString();
-            matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-            return;
-        }
-
-        const QByteArray userData = userReply->readAll();
-        QJsonObject userObj = QJsonDocument::fromJson(userData).object();
-        QJsonObject results = userObj.value(QStringLiteral("results")).toObject();
-        QString apiToken = results.value(QStringLiteral("checkForm")).toString();
-        QJsonObject userSubObj = results.value(QStringLiteral("USER")).toObject();
-        QJsonObject options = userSubObj.value(QStringLiteral("OPTIONS")).toObject();
-        QString licenseToken = options.value(QStringLiteral("license_token")).toString();
-
-        QVariant userId = userSubObj.value(QStringLiteral("USER_ID")).toVariant();
-        qInfo() << "QmlStreamingProxy: Sesión Deezer obtenida para USER_ID:" << userId << "checkForm:" << apiToken;
-
-        if (apiToken.isEmpty() || licenseToken.isEmpty()) {
-            qWarning() << "QmlStreamingProxy: Tokens Deezer inválidos, usando fallback";
-            matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-            return;
-        }
-
-        // Determine quality rights based on account options
-        QJsonObject soundQuality = options.value(QStringLiteral("mobile_sound_quality")).toObject();
-        bool canLossless = soundQuality.value(QStringLiteral("lossless")).toBool();
-        bool canHigh = soundQuality.value(QStringLiteral("high")).toBool();
-
-        // Extract session cookies (sid, etc.) from response headers
-        QByteArray cookieHeader = QStringLiteral("arl=%1").arg(m_deezerArl.trimmed()).toUtf8();
-        QVariant cookieVar = userReply->header(QNetworkRequest::SetCookieHeader);
-        if (cookieVar.isValid()) {
-            const QList<QNetworkCookie> cookies = qvariant_cast<QList<QNetworkCookie>>(cookieVar);
-            for (const auto& c : cookies) {
-                m_pNetworkManager->cookieJar()->insertCookie(c);
-                cookieHeader += "; " + c.name() + "=" + c.value();
-            }
-        }
-
-        // Step 2: Request song.getData to obtain TRACK_TOKEN
-        const QString songUrl = QStringLiteral("https://www.deezer.com/ajax/gw-light.php?method=song.getData&input=3&api_version=1.0&api_token=%1").arg(apiToken);
-        QNetworkRequest songReq{QUrl(songUrl)};
-        songReq.setHeader(QNetworkRequest::UserAgentHeader, kDefaultUserAgent);
-        songReq.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-        songReq.setRawHeader("Cookie", cookieHeader);
-
-        QJsonObject songPostJson;
-        songPostJson[QStringLiteral("sng_id")] = trackId;
-        QNetworkReply* songReply = m_pNetworkManager->post(songReq, QJsonDocument(songPostJson).toJson(QJsonDocument::Compact));
-
-        connect(songReply, &QNetworkReply::finished, this, [this, songReply, licenseToken, canHigh, canLossless, deezerAudioQuality = m_deezerAudioQuality, trackId, title, artist, targetDeck, autoPlay]() {
-            songReply->deleteLater();
-            if (songReply->error() != QNetworkReply::NoError) {
-                qWarning() << "QmlStreamingProxy: Error en song.getData Deezer:" << songReply->errorString();
-                matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-                return;
-            }
-
-            QJsonObject songObj = QJsonDocument::fromJson(songReply->readAll()).object();
-            QJsonObject sResults = songObj.value(QStringLiteral("results")).toObject();
-            QString trackToken = sResults.value(QStringLiteral("TRACK_TOKEN")).toString();
-            if (trackToken.isEmpty() && sResults.contains(QStringLiteral("FALLBACK"))) {
-                QJsonObject fallback = sResults.value(QStringLiteral("FALLBACK")).toObject();
-                trackToken = fallback.value(QStringLiteral("TRACK_TOKEN")).toString();
-            }
-
-            if (trackToken.isEmpty()) {
-                qWarning() << "QmlStreamingProxy: TRACK_TOKEN vacío en Deezer, usando fallback";
-                matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-                return;
-            }
-
-            // Step 3: Request media.deezer.com/v1/get_url for CDN media stream
-            QNetworkRequest mediaReq{QUrl(QStringLiteral("https://media.deezer.com/v1/get_url"))};
-            mediaReq.setHeader(QNetworkRequest::UserAgentHeader, kDefaultUserAgent);
-            mediaReq.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-            // Do NOT send Cookie header to media.deezer.com; license_token handles auth
-
-            QJsonObject mediaPost;
-            mediaPost[QStringLiteral("license_token")] = licenseToken;
-            QJsonArray formatsArr;
-            // Respect the user-selected quality. MP3 320 mode deliberately never
-            // requests FLAC, keeping mobile-data usage predictable.
-            if (deezerAudioQuality != QStringLiteral("MP3_320") && canLossless) {
-                QJsonObject f; f[QStringLiteral("cipher")] = QStringLiteral("BF_CBC_STRIPE"); f[QStringLiteral("format")] = QStringLiteral("FLAC"); formatsArr.append(f);
-            }
-            if (canHigh) {
-                QJsonObject f; f[QStringLiteral("cipher")] = QStringLiteral("BF_CBC_STRIPE"); f[QStringLiteral("format")] = QStringLiteral("MP3_320"); formatsArr.append(f);
-            }
-            // Always request MP3_128 as the final fallback.
-            QJsonObject f128; f128[QStringLiteral("cipher")] = QStringLiteral("BF_CBC_STRIPE"); f128[QStringLiteral("format")] = QStringLiteral("MP3_128"); formatsArr.append(f128);
-
-            QJsonObject mediaItem;
-            mediaItem[QStringLiteral("type")] = QStringLiteral("FULL");
-            mediaItem[QStringLiteral("formats")] = formatsArr;
-            QJsonArray mediaArr; mediaArr.append(mediaItem);
-            mediaPost[QStringLiteral("media")] = mediaArr;
-            QJsonArray tokensArr; tokensArr.append(trackToken);
-            mediaPost[QStringLiteral("track_tokens")] = tokensArr;
-
-            QNetworkReply* mediaReply = m_pNetworkManager->post(mediaReq, QJsonDocument(mediaPost).toJson(QJsonDocument::Compact));
-
-            connect(mediaReply, &QNetworkReply::finished, this, [this, mediaReply, trackId, title, artist, targetDeck, autoPlay]() {
-                mediaReply->deleteLater();
-                if (mediaReply->error() != QNetworkReply::NoError) {
-                    const QByteArray errBody = mediaReply->readAll();
-                    qWarning() << "QmlStreamingProxy: Error en get_url Deezer:" << mediaReply->errorString() << "Body:" << errBody;
-                    matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-                    return;
-                }
-
-                QJsonObject mediaRes = QJsonDocument::fromJson(mediaReply->readAll()).object();
-                QJsonArray dataArr = mediaRes.value(QStringLiteral("data")).toArray();
-                QString cdnUrl;
-                QString formatName;
-
-                if (!dataArr.isEmpty()) {
-                    QJsonObject firstData = dataArr.first().toObject();
-                    QJsonArray mArr = firstData.value(QStringLiteral("media")).toArray();
-                    if (!mArr.isEmpty()) {
-                        QJsonObject firstMedia = mArr.first().toObject();
-                        formatName = firstMedia.value(QStringLiteral("format")).toString();
-                        QJsonArray sources = firstMedia.value(QStringLiteral("sources")).toArray();
-                        if (!sources.isEmpty()) {
-                            cdnUrl = sources.first().toObject().value(QStringLiteral("url")).toString();
-                        }
-                    }
-                }
-
-                if (cdnUrl.isEmpty()) {
-                    qWarning() << "QmlStreamingProxy: No se obtuvo URL de audio en CDN de Deezer, usando matching";
-                    matchAndDownloadFullTrack(title, artist, QString(), QStringLiteral("deezer"), trackId, targetDeck, autoPlay);
-                    return;
-                }
-
-                qInfo() << "QmlStreamingProxy: Descargando audio cifrado desde CDN Deezer:" << cdnUrl;
-
-                // [AI-GENERATED DISCLAIMER START: Autonomously generated by an AI agent]
-                // Step 4: Stream-decrypt 2048-byte Blowfish CBC stripes directly to disk
-                // via QSaveFile so large FLAC files never allocate a full copy in RAM.
-                const bool isFlac = formatName.compare(QStringLiteral("FLAC"), Qt::CaseInsensitive) == 0;
-                const QString ext = isFlac ? QStringLiteral(".flac") : QStringLiteral(".mp3");
-                const QString formatTag = formatName.isEmpty() ? QStringLiteral("mp3_128") : formatName.toLower();
-                const QString cleanArtist = sanitizeFileName(artist.isEmpty() ? QStringLiteral("Unknown") : artist);
-                const QString cleanTitle = sanitizeFileName(title.isEmpty() ? QStringLiteral("Unknown") : title);
-                const QString targetFilePath = m_cacheDir + QLatin1Char('/') + cleanArtist +
-                        QStringLiteral(" - ") + cleanTitle + QStringLiteral(" [deezer_") +
-                        trackId + QLatin1Char('_') + formatTag + QLatin1Char(']') + ext;
-
-                struct DeezerStreamState {
-                    QSaveFile outFile;
-                    DeezerStreamDecoder decoder;
-                    qint64 receivedBytes{0};
-                    qint64 writtenBytes{0};
-                    bool writeError{false};
-                    explicit DeezerStreamState(const QString& path, const QString& id)
-                            : outFile(path), decoder(id) {}
-                };
-                auto state = std::make_shared<DeezerStreamState>(targetFilePath, trackId);
-                if (!state->outFile.open(QIODevice::WriteOnly)) {
-                    qWarning() << "QmlStreamingProxy: Could not open cache file for writing:"
-                               << targetFilePath << state->outFile.errorString();
-                    emit downloadFailed(trackId, tr("Could not write audio to cache file"));
-                    return;
-                }
-
-                QNetworkRequest dlReq{QUrl(cdnUrl)};
-                dlReq.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                        QNetworkRequest::NoLessSafeRedirectPolicy);
-                dlReq.setHeader(QNetworkRequest::UserAgentHeader, kDefaultUserAgent);
-                QNetworkReply* dlReply = m_pNetworkManager->get(dlReq);
-
-                connect(dlReply, &QNetworkReply::downloadProgress, this, [this, trackId](qint64 received, qint64 total) {
-                    if (total > 0) {
-                        emit downloadProgress(trackId, static_cast<double>(received) / total, received, total);
-                    }
-                });
-
-                const auto flushIncoming = [dlReply, state]() {
-                    if (state->writeError) {
-                        dlReply->readAll();
-                        return;
-                    }
-                    const int httpStatus = dlReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                    if (httpStatus >= 400 || dlReply->error() != QNetworkReply::NoError) {
-                        dlReply->readAll();
-                        return;
-                    }
-                    const QByteArray encrypted = dlReply->readAll();
-                    if (encrypted.isEmpty()) {
-                        return;
-                    }
-                    state->receivedBytes += encrypted.size();
-                    const QByteArray decoded = state->decoder.processChunk(encrypted);
-                    if (!decoded.isEmpty()) {
-                        const qint64 written = state->outFile.write(decoded);
-                        if (written != decoded.size()) {
-                            state->writeError = true;
-                        } else {
-                            state->writtenBytes += written;
-                        }
-                    }
-                };
-
-                connect(dlReply, &QIODevice::readyRead, this, flushIncoming);
-
-                connect(dlReply, &QNetworkReply::finished, this, [this, dlReply, state, flushIncoming, trackId, title, artist, formatName, isFlac, targetFilePath, targetDeck, autoPlay]() {
-                    flushIncoming();
-                    const QVariant contentLengthHeader = dlReply->header(QNetworkRequest::ContentLengthHeader);
-                    const qint64 advertisedBytes = contentLengthHeader.isValid()
-                            ? contentLengthHeader.toLongLong()
-                            : -1;
-                    const int httpStatus = dlReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                    const QNetworkReply::NetworkError networkError = dlReply->error();
-                    const QString networkErrorString = dlReply->errorString();
-                    dlReply->deleteLater();
-
-                    if (networkError != QNetworkReply::NoError) {
-                        state->outFile.cancelWriting();
-                        qWarning() << "QmlStreamingProxy: Error descargando de CDN Deezer:" << networkErrorString;
-                        emit downloadFailed(trackId, tr("Error downloading Deezer audio: %1").arg(networkErrorString));
-                        return;
-                    }
-
-                    const QByteArray tail = state->decoder.flushTail();
-                    if (!state->writeError && !tail.isEmpty()) {
-                        const qint64 written = state->outFile.write(tail);
-                        if (written != tail.size()) {
-                            state->writeError = true;
-                        } else {
-                            state->writtenBytes += written;
-                        }
-                    }
-
-                    qInfo() << "QmlStreamingProxy: Deezer CDN response"
-                            << "track=" << trackId
-                            << "format=" << formatName
-                            << "httpStatus=" << httpStatus
-                            << "networkError=" << networkError
-                            << "receivedBytes=" << state->receivedBytes
-                            << "contentLength=" << advertisedBytes;
-
-                    if (state->receivedBytes <= 0) {
-                        state->outFile.cancelWriting();
-                        emit downloadFailed(trackId, tr("Empty audio received from Deezer"));
-                        return;
-                    }
-                    if (advertisedBytes >= 0 && advertisedBytes != state->receivedBytes) {
-                        qWarning() << "QmlStreamingProxy: Deezer CDN size differs from Content-Length for"
-                                   << trackId << "contentLength=" << advertisedBytes
-                                   << "receivedBytes=" << state->receivedBytes;
-                    }
-                    if (state->writeError || state->writtenBytes != state->receivedBytes) {
-                        qWarning() << "QmlStreamingProxy: Incomplete cache write for"
-                                   << trackId << "expected=" << state->receivedBytes
-                                   << "written=" << state->writtenBytes << "error=" << state->outFile.errorString();
-                        state->outFile.cancelWriting();
-                        emit downloadFailed(trackId, tr("Could not save the complete audio file"));
-                        return;
-                    }
-                    if (!state->outFile.commit()) {
-                        qWarning() << "QmlStreamingProxy: Could not finalize cache file for"
-                                   << trackId << "error=" << state->outFile.errorString();
-                        emit downloadFailed(trackId, tr("Could not save the complete audio file"));
-                        return;
-                    }
-
-                    // Apply TagLib metadata
-                    mixxx::TrackMetadata meta;
-                    meta.refTrackInfo().setTitle(title);
-                    meta.refTrackInfo().setArtist(artist);
-                    const QString metadataFormat = isFlac
-                            ? QStringLiteral("flac")
-                            : QStringLiteral("mp3");
-                    mixxx::MetadataSourceTagLib tagSource(targetFilePath, metadataFormat);
-                    tagSource.exportTrackMetadata(meta);
-
-                    qInfo() << "QmlStreamingProxy: Audio descifrado y guardado con éxito:" << targetFilePath;
-                    emit downloadProgress(trackId, 1.0, state->receivedBytes, state->receivedBytes);
-                    emit cacheSizeChanged();
-
-                    loadIntoDeck(targetFilePath, targetDeck, autoPlay);
-
-                    emit downloadFinished(trackId, targetFilePath, targetDeck, autoPlay);
-                });
-                // [AI-GENERATED DISCLAIMER END: Autonomously generated by an AI agent]
-            });
-        });
     });
 }
 
@@ -1743,14 +1301,8 @@ void QmlStreamingProxy::downloadAndLoadDirect(
         return;
     }
 
-    // 2. If Deezer track and ARL is present, download directly from Deezer using ARL!
-    if (allowMatching && service == QStringLiteral("deezer") && !m_deezerArl.trimmed().isEmpty()) {
-        downloadDeezerWithArl(trackId, title, artist, targetDeck, autoPlay);
-        return;
-    }
-
-    // 3. If preferFullTrackMatching is enabled and this is a preview/empty stream from Spotify/Apple/Deezer,
-    // match against SoundCloud/Deemix to download the complete full-length audio!
+    // 2. If preferFullTrackMatching is enabled and this is a preview/empty stream from Spotify/Apple/Deezer,
+    // match against SoundCloud to download the complete full-length audio!
     if (allowMatching && m_preferFullTrackMatching && (service == QStringLiteral("spotify") || service == QStringLiteral("applemusic") || service == QStringLiteral("deezer"))) {
         bool isPreviewOrEmpty = streamUrl.isEmpty() || streamUrl.contains(QStringLiteral("preview")) || streamUrl.contains(QStringLiteral("p.scdn.co"));
         if (isPreviewOrEmpty && !title.isEmpty()) {
@@ -1759,7 +1311,7 @@ void QmlStreamingProxy::downloadAndLoadDirect(
         }
     }
 
-    // 2. If it's a SoundCloud transcoding URL, resolve to direct stream URL first
+    // 3. If it's a SoundCloud transcoding URL, resolve to direct stream URL first
     if (service == QStringLiteral("soundcloud") && streamUrl.contains(QStringLiteral("api-v2.soundcloud.com/media"))) {
         QString clientId = m_soundCloudClientId.isEmpty() ? kDefaultSoundCloudClientId : m_soundCloudClientId;
         QString resolveUrl = streamUrl + (streamUrl.contains(QLatin1Char('?')) ? QStringLiteral("&client_id=") : QStringLiteral("?client_id=")) + clientId;
