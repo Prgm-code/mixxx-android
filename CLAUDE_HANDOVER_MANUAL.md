@@ -106,7 +106,8 @@ Para evitar que el DJ tenga que lidiar con la matriz de ruteo de Mixxx de escrit
 Mixxx busca mapeos en dos ubicaciones:
 1. **Mapeos Oficiales de Serie (Internos)**:
    - Embebidos directamente en la aplicación (`res/controllers/`).
-   - Incluyen: Pioneer DDJ-400, DDJ-FLX4, DDJ-SB, Traktor Kontrol S2/S4, Hercules Inpulse, Numark Mixtrack, Reloop, etc.
+   - Incluyen: Pioneer DDJ-400, DDJ-FLX4, DDJ-SB/SB2/SB3, **DDJ-SR (2013, 4 decks)**, Traktor Kontrol S2/S4, Hercules Inpulse, Numark Mixtrack, Reloop, etc.
+   - **Pioneer DDJ-SR (integrado de serie):** mapeo moderno de 4 decks con controles de 14 bits, soft takeover, Pad Plus, slicer aproximado, LEDs de sampler, FX1/FX2 (unidades 1–4), opciones `<settings>` y atajos móviles (`SHIFT + LOAD` izquierdo = vista FX, `SHIFT + LOAD` derecho = biblioteca, `SHIFT + BACK/VIEW` = biblioteca maximizada). *Importante:* la DDJ-SR debe salir del «modo Serato» una vez (apagarla, mantener `SHIFT + PLAY/PAUSE` del deck izquierdo al encenderla, encender el LED `KEYLOCK` izquierdo y reiniciar).
    - **No requieren que el usuario descargue ningún archivo.**
 2. **Mapeos Personalizados de Usuario**:
    - Ruta pública en el almacenamiento de la tablet:

@@ -68,7 +68,12 @@ no library is on screen; with a library on screen it loads the selected
 track, and closes the deck loader if it was used. The DDJ-400 and DDJ-FLX4
 mappings map SHIFT+LOAD (`0x96 0x68`/`0x7A`, measured on a DDJ-FLX4) to
 `mobile_library_toggle`. The DDJ-400 and DDJ-FLX4 mappings map SHIFT+BEAT ▶ (`0x94 0x6B`,
-from Pioneer's MIDI message lists) to `mobile_fx_toggle`.
+from Pioneer's MIDI message lists) to `mobile_fx_toggle`. The built-in Pioneer
+DDJ-SR mapping maps SHIFT + left LOAD (`0x96 0x58`/`0x60`) to
+`mobile_fx_toggle`, SHIFT + right LOAD (`0x96 0x59`/`0x61`) to
+`mobile_library_toggle`, and SHIFT + BACK / VIEW (`0x96 0x66`) to
+`show_maximized_library` (the DDJ-SR must first leave Serato mode via left
+SHIFT + PLAY/PAUSE at power-on with left KEYLOCK enabled).
 
 > _End of AI-written section._
 
