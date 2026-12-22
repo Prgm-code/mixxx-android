@@ -13,11 +13,15 @@
 #include <string>
 
 #include "coreservices.h"
+#include "database/mixxxdb.h"
+#include "library/dao/directorydao.h"
 #include "preferences/configobject.h"
 #include "qml/qmlapplication.h"
 #include "skin/qml/qmlskin.h"
 #include "test/mixxxtest.h"
 #include "util/cmdlineargs.h"
+#include "util/db/dbconnectionpooled.h"
+#include "util/db/dbconnectionpooler.h"
 #include "util/versionstore.h"
 
 namespace {
@@ -78,6 +82,17 @@ class QmlStartupSmokeTest : public MixxxTest,
         }
         settings->save();
 
+        const auto musicDir = settingsPath + QStringLiteral("Music");
+        ASSERT_TRUE(QDir().mkpath(musicDir));
+        const mixxx::DbConnectionPooler pooler(MixxxDb(settings).connectionPool());
+        const QSqlDatabase db = mixxx::DbConnectionPooled(pooler);
+        ASSERT_TRUE(db.isOpen());
+        ASSERT_TRUE(MixxxDb::initDatabaseSchema(db));
+        DirectoryDAO directoryDao;
+        directoryDao.initialize(db);
+        ASSERT_EQ(DirectoryDAO::AddResult::Ok,
+                directoryDao.addDirectory(mixxx::FileInfo(musicDir)));
+
         QFile soundConfig(settingsPath + "soundconfig.xml");
         ASSERT_TRUE(soundConfig.open(QIODevice::WriteOnly | QIODevice::Truncate));
         ASSERT_GT(soundConfig.write("<SoundManagerConfig api=\"None\"/>\n"), 0);
@@ -89,7 +104,7 @@ TEST_P(QmlStartupSmokeTest, Starts) {
     QTemporaryDir profile;
     ASSERT_TRUE(profile.isValid());
     const QString settingsPath = profile.path() + QLatin1Char('/');
-    writeProfile(settingsPath, skin);
+    ASSERT_NO_FATAL_FAILURE(writeProfile(settingsPath, skin));
 
     SettingsPathGuard settingsPathGuard(CmdlineArgs::Instance());
     CmdlineArgs::Instance().setSettingsPath(settingsPath);
