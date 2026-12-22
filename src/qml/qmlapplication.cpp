@@ -373,7 +373,7 @@ QmlApplication::QmlApplication(
             QmlCoreServices::instance(),
             &QmlCoreServices::setInitializationProgress);
 
-    m_pCoreServices->initialize(app);
+    m_pCoreServices->initialize();
     app->installEventFilter(m_pCoreServices->getKeyboardEventFilter().get());
     registerImageProvider();
 
@@ -676,6 +676,7 @@ QmlApplication::~QmlApplication() {
     WaveformWidgetFactory::setQmlMode(false);
 #endif
     m_visualsManager.reset();
+    QmlCoreServices::destroy();
     QmlApplicationProxy::registerVinylControlManager(nullptr);
     m_pCoreServices.reset();
 }

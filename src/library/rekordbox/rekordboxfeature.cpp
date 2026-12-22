@@ -16,6 +16,7 @@
 #include <QXmlStreamWriter>
 #include <QtDebug>
 #include <algorithm>
+#include <cstdint>
 
 #include "engine/engine.h"
 #include "library/dao/trackschema.h"
@@ -29,6 +30,7 @@
 #include "track/beats.h"
 #include "track/cue.h"
 #include "track/keyfactory.h"
+#include "track/keyutils.h"
 #include "track/track.h"
 #include "util/color/color.h"
 #include "util/db/dbconnectionpooled.h"
@@ -85,7 +87,7 @@ enum class IDForColor : uint8_t {
 };
 
 constexpr mixxx::RgbColor kColorForIDPink(0xF870F8);
-constexpr mixxx::RgbColor kColorForIDRed(0xF870900);
+constexpr mixxx::RgbColor kColorForIDRed(0xF80000);
 constexpr mixxx::RgbColor kColorForIDOrange(0xF8A030);
 constexpr mixxx::RgbColor kColorForIDYellow(0xF8E331);
 constexpr mixxx::RgbColor kColorForIDGreen(0x1EE000);
@@ -124,6 +126,7 @@ bool createLibraryTable(QSqlDatabase& database, const QString& tableName) {
             "    bitrate TEXT,"
             "    bpm FLOAT,"
             "    key TEXT,"
+            "    key_id INTEGER,"
             "    rating INTEGER,"
             "    analyze_path TEXT,"
             "    device TEXT,"
@@ -455,6 +458,11 @@ void insertTrack(
     query.bindValue(":comment", comment);
     query.bindValue(":tracknumber", tracknumber);
     query.bindValue(":key", key);
+    // Store the semantic key alongside its Rekordbox spelling: it is what the
+    // Key column is sorted by, and it lets the column be rendered in the
+    // notation the user picked. Invalid keys fall back to the text above.
+    query.bindValue(":key_id",
+            static_cast<int>(KeyUtils::guessKeyFromText(key)));
     query.bindValue(":bpm", bpm);
     query.bindValue(":bitrate", bitrate);
     query.bindValue(":analyze_path", anlzPath);
@@ -546,10 +554,10 @@ QString parseDeviceDB(mixxx::DbConnectionPoolPtr dbConnectionPool, TreeItem* dev
     query.prepare("INSERT INTO " + kRekordboxLibraryTable +
             " (rb_id, artist, title, album, year,"
             "genre,comment,tracknumber,bpm, bitrate,duration, location,"
-            "rating,key,analyze_path,device,color,datetime_added) VALUES (:rb_id, :artist, "
+            "rating,key,key_id,analyze_path,device,color,datetime_added) VALUES (:rb_id, :artist, "
             ":title, :album, :year,:genre,"
             ":comment, :tracknumber,:bpm, :bitrate,:duration, :location,"
-            ":rating,:key,:analyze_path,:device,:color,:datetime_added)");
+            ":rating,:key,:key_id,:analyze_path,:device,:color,:datetime_added)");
 
     int audioFilesCount = 0;
 
@@ -564,14 +572,18 @@ QString parseDeviceDB(mixxx::DbConnectionPoolPtr dbConnectionPool, TreeItem* dev
 
     queryInsertIntoDevicePlaylistTracks.bindValue(":playlist_id", playlistID);
 
+    // Access to the device was requested on the main thread before this
+    // worker started (see RekordboxFeature::activateChild()); no dialogs can
+    // be shown here. Keep the security token open while the database is read.
     mixxx::FileInfo fileInfo(dbPath);
-    if (!Sandbox::askForAccess(&fileInfo)) {
+    const auto securityToken = Sandbox::openSecurityToken(&fileInfo, true);
+    if (!Sandbox::canAccess(&fileInfo)) {
         return QString();
     }
     std::ifstream ifs(dbPath.toStdString(), std::ifstream::binary);
     kaitai::kstream ks(&ifs);
 
-    rekordbox_pdb_t rekordboxDB = rekordbox_pdb_t(&ks);
+    rekordbox_pdb_t rekordboxDB = rekordbox_pdb_t(false, &ks);
 
     // There are other types of tables (eg. COLOR), these are the only ones we are
     // interested at the moment. Perhaps when/if
@@ -908,6 +920,12 @@ void clearDeviceTables(QSqlDatabase& database, TreeItem* child) {
     transaction.commit();
 }
 
+mixxx::audio::FramePos anlzLoopEndFrame(
+        uint32_t time, int timingOffset, double sampleRateKhz) {
+    const double offsetTime = std::max(1.0, static_cast<double>(time) - timingOffset);
+    return mixxx::audio::FramePos(sampleRateKhz * offsetTime);
+}
+
 void setHotCue(TrackPointer track,
         mixxx::audio::FramePos startPosition,
         mixxx::audio::FramePos endPosition,
@@ -929,8 +947,13 @@ void setHotCue(TrackPointer track,
     }
 
     if (pCue) {
-        pCue->setType(type);
+        if (type == mixxx::CueType::HotCue) {
+            pCue->setType(type);
+        }
         pCue->setStartAndEndPosition(startPosition, endPosition);
+        if (type == mixxx::CueType::Loop) {
+            pCue->setType(type);
+        }
     } else {
         pCue = track->createAndAddCue(
                 type,
@@ -955,6 +978,9 @@ void readAnalyze(TrackPointer track,
 
     qDebug() << "Rekordbox ANLZ path:" << anlzPath << " for: " << track->getTitle();
 
+    // Hold sandbox access for the ANLZ file while it is read.
+    mixxx::FileInfo anlzFileInfo(anlzPath);
+    const auto securityToken = Sandbox::openSecurityToken(&anlzFileInfo, true);
     std::ifstream ifs(anlzPath.toStdString(), std::ifstream::binary);
     kaitai::kstream ks(&ifs);
 
@@ -1038,6 +1064,14 @@ void readAnalyze(TrackPointer track,
                     }
                 } break;
                 case rekordbox_anlz_t::CUE_LIST_TYPE_HOT_CUES: {
+                    auto endPosition = mixxx::audio::kInvalidFramePos;
+                    if (cueEntry->type() == rekordbox_anlz_t::CUE_ENTRY_TYPE_LOOP) {
+                        endPosition = anlzLoopEndFrame(
+                                cueEntry->loop_time(), timingOffset, sampleRateKhz);
+                        if (endPosition <= position) {
+                            break;
+                        }
+                    }
                     int hotCueIndex = static_cast<int>(cueEntry->hot_cue() - 1);
                     if (hotCueIndex > lastHotCueIndex) {
                         lastHotCueIndex = hotCueIndex;
@@ -1111,6 +1145,15 @@ void readAnalyze(TrackPointer track,
                     }
                 } break;
                 case rekordbox_anlz_t::CUE_LIST_TYPE_HOT_CUES: {
+                    auto endPosition = mixxx::audio::kInvalidFramePos;
+                    if (cueExtendedEntry->type() ==
+                            rekordbox_anlz_t::CUE_ENTRY_TYPE_LOOP) {
+                        endPosition = anlzLoopEndFrame(
+                                cueExtendedEntry->loop_time(), timingOffset, sampleRateKhz);
+                        if (endPosition <= position) {
+                            break;
+                        }
+                    }
                     int hotCueIndex = static_cast<int>(cueExtendedEntry->hot_cue() - 1);
                     if (hotCueIndex > lastHotCueIndex) {
                         lastHotCueIndex = hotCueIndex;
@@ -1557,6 +1600,7 @@ bool RekordboxPlaylistModel::isColumnHiddenByDefault(int column) {
 
 bool RekordboxPlaylistModel::isColumnInternal(int column) {
     return column == fieldIndex(ColumnCache::COLUMN_REKORDBOX_ANALYZE_PATH) ||
+            column == fieldIndex(ColumnCache::COLUMN_LIBRARYTABLE_KEY_ID) ||
             BaseExternalPlaylistModel::isColumnInternal(column);
 }
 
@@ -1582,6 +1626,7 @@ RekordboxFeature::RekordboxFeature(
             LIBRARYTABLE_BITRATE,
             LIBRARYTABLE_BPM,
             LIBRARYTABLE_KEY,
+            LIBRARYTABLE_KEY_ID,
             LIBRARYTABLE_COLOR,
             LIBRARYTABLE_DATETIMEADDED,
             REKORDBOX_ANALYZE_PATH};
@@ -1649,8 +1694,7 @@ RekordboxFeature::~RekordboxFeature() {
 }
 
 void RekordboxFeature::bindLibraryWidget(WLibrary* pLibraryWidget,
-        KeyboardEventFilter* keyboard) {
-    Q_UNUSED(keyboard);
+        KeyboardEventFilter*) {
     parented_ptr<WLibraryTextBrowser> pEdit = make_parented<WLibraryTextBrowser>(pLibraryWidget);
     pEdit->setHtml(formatRootViewHtml());
     pEdit->setOpenLinks(false);
@@ -1780,6 +1824,15 @@ void RekordboxFeature::activateChild(const QModelIndex& index) {
 
     if (doParseDeviceDB) {
         qDebug() << "Parse Rekordbox Device DB: " << playlist;
+
+        // parseDeviceDB() runs on a worker thread, which must not show the
+        // sandbox permission dialogs, so ask for access here. Ask for the
+        // whole device (playlist holds its path): that also covers the ANLZ
+        // files and the tracks, so loading a track from it doesn't ask again.
+        mixxx::FileInfo deviceInfo(playlist);
+        if (!Sandbox::askForAccess(&deviceInfo)) {
+            return;
+        }
 
         // This device is now a playlist element, future activations should treat is
         // as such. Changed before the worker thread starts reading the item.
