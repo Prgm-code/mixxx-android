@@ -10,6 +10,7 @@
 #include "track/cue.h"
 #include "track/track.h"
 #include "util/color/rgbcolor.h"
+#include "util/fpclassify.h"
 
 namespace mixxx {
 
@@ -141,7 +142,7 @@ void AnalyzerTrackSense::applyStructureToTrack(
         }
 
         const double beatLength = nextBeat.value() - previousBeat.value();
-        if (!std::isfinite(beatLength) || beatLength <= 0.0) {
+        if (!util_isfinite(beatLength) || beatLength <= 0.0) {
             return beatCandidate;
         }
 
@@ -150,7 +151,7 @@ void AnalyzerTrackSense::applyStructureToTrack(
         if (beatsFirstBeat.isValid()) {
             firstBeat = beatsFirstBeat.value();
         }
-        if (!std::isfinite(firstBeat) || firstBeat < 0.0) {
+        if (!util_isfinite(firstBeat) || firstBeat < 0.0) {
             firstBeat = previousBeat.value();
         }
 

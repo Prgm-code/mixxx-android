@@ -2,8 +2,8 @@
 #include <gtest/gtest.h>
 
 #include <QTemporaryDir>
-#include <array>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -12,6 +12,7 @@
 #include "analyzer/tracksensedsp.h"
 #include "analyzer/tracksensestore.h"
 #include "track/beats.h"
+#include "util/fpclassify.h"
 
 namespace {
 
@@ -515,9 +516,9 @@ TEST(TrackSenseTest, HandlesSilenceAndShortTracksGracefully) {
     const auto result = dsp.finalize(nullptr, 120.0, 0.0);
     ASSERT_TRUE(result.isValid());
     for (const auto& s : result.sections) {
-        EXPECT_TRUE(std::isfinite(s.startFrame));
-        EXPECT_TRUE(std::isfinite(s.endFrame));
-        EXPECT_TRUE(std::isfinite(s.energy));
+        EXPECT_TRUE(util_isfinite(s.startFrame));
+        EXPECT_TRUE(util_isfinite(s.endFrame));
+        EXPECT_TRUE(util_isfinite(s.energy));
         EXPECT_GT(s.endFrame, s.startFrame);
     }
 }

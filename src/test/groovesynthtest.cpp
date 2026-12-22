@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "engine/fxstation/groovesynth.h"
+#include "util/fpclassify.h"
 
 namespace {
 
@@ -31,8 +32,8 @@ TEST(GrooveSynthTest, RendersFiniteAudioAndDecaysToSilenceOnAllNotesOff) {
         float left = 0.f;
         float right = 0.f;
         synth.processSample(0, &left, &right);
-        ASSERT_TRUE(std::isfinite(left));
-        ASSERT_TRUE(std::isfinite(right));
+        ASSERT_TRUE(util_isfinite(static_cast<double>(left)));
+        ASSERT_TRUE(util_isfinite(static_cast<double>(right)));
         peak = std::max(peak, static_cast<double>(std::max(std::abs(left), std::abs(right))));
     }
     EXPECT_GT(peak, 0.01);
@@ -43,8 +44,8 @@ TEST(GrooveSynthTest, RendersFiniteAudioAndDecaysToSilenceOnAllNotesOff) {
         float left = 0.f;
         float right = 0.f;
         synth.processSample(0, &left, &right);
-        ASSERT_TRUE(std::isfinite(left));
-        ASSERT_TRUE(std::isfinite(right));
+        ASSERT_TRUE(util_isfinite(static_cast<double>(left)));
+        ASSERT_TRUE(util_isfinite(static_cast<double>(right)));
     }
 
     double tailPeak = 0.0;
@@ -68,8 +69,8 @@ TEST(GrooveSynthTest, GateSamplesAutomaticallyReleaseVoice) {
         float left = 0.f;
         float right = 0.f;
         synth.processSample(1, &left, &right);
-        ASSERT_TRUE(std::isfinite(left));
-        ASSERT_TRUE(std::isfinite(right));
+        ASSERT_TRUE(util_isfinite(static_cast<double>(left)));
+        ASSERT_TRUE(util_isfinite(static_cast<double>(right)));
     }
     float left = 0.f;
     float right = 0.f;

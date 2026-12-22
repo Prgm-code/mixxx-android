@@ -767,14 +767,14 @@ void QmlControllerManagerProxy::refreshKnownDevices() {
 
         // Also check if we already have a proxy wrapping this controller
         bool alreadyTracked = false;
-        for (auto* pProxy : m_knownDevicesFound) {
+        for (auto* pProxy : std::as_const(m_knownDevicesFound)) {
             if (pProxy->internal() == pController) {
                 alreadyTracked = true;
                 break;
             }
         }
         if (!alreadyTracked) {
-            for (auto* pProxy : m_unknownDevicesFound) {
+            for (auto* pProxy : std::as_const(m_unknownDevicesFound)) {
                 if (pProxy->internal() == pController) {
                     alreadyTracked = true;
                     break;

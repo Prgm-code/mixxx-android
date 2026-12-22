@@ -438,7 +438,10 @@ std::unique_ptr<Bank> Instruments::loadBank(int index) const {
         QDir().mkpath(dir.absolutePath());
     }
     if (!QFile::exists(noMedia)) {
-        QFile(noMedia).open(QIODevice::WriteOnly);
+        QFile file(noMedia);
+        if (!file.open(QIODevice::WriteOnly)) {
+            qWarning() << "Could not create" << noMedia << file.errorString();
+        }
     }
 
     auto collectAudioFiles = [](const QDir& directory) {

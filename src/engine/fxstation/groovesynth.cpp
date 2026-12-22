@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "util/fpclassify.h"
+
 namespace mixxx {
 namespace fxstation {
 
@@ -332,7 +334,7 @@ void GrooveSynth::processSample(int synthIndex, float* pLeft, float* pRight) {
         v.filter.process(0, rawSound, &low, &band, &high);
 
         const float out = softClip(low) * v.amp * v.velocity;
-        if (!std::isfinite(out)) {
+        if (!util_isfinite(static_cast<double>(out))) {
             // A NaN here would travel into the effects and silence everything
             v.stage = EnvStage::Off;
             v.note = -1;

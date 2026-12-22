@@ -400,7 +400,9 @@ QString parseCrate(
         }
         case FieldId::Track: {
             QBuffer buffer(&data);
-            buffer.open(QIODevice::ReadOnly);
+            if (!buffer.open(QIODevice::ReadOnly)) {
+                break;
+            }
             QString location = parseCrateTrackPath(&buffer);
             if (!location.isEmpty()) {
                 int trackId = trackIdMap.value(location, -1);
@@ -588,7 +590,9 @@ QString parseDatabase(mixxx::DbConnectionPoolPtr dbConnectionPool, TreeItem* dat
         case FieldId::Track: {
             serato_track_t track;
             QBuffer buffer(&data);
-            buffer.open(QIODevice::ReadOnly);
+            if (!buffer.open(QIODevice::ReadOnly)) {
+                break;
+            }
             if (parseTrack(&track, &buffer)) {
                 QString location = databaseRootDir.absoluteFilePath(track.location);
                 query.bindValue(":title", track.title);
