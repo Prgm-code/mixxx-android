@@ -498,6 +498,8 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
+          # Report all compile errors of a run, not only the first one
+          MAKEFLAGS: --keep-going
 
       - name: "[Ubuntu/macOS] Print compiler cache stats"
         if: runner.os != 'windows'
