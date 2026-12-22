@@ -258,8 +258,9 @@ This release merges the work of **[morpheasgr (Angelos Exarchos)](https://github
 <!-- Sections 3 and 4 were updated with the assistance of an AI Agent (Claude). -->
 
 ### 🎹 3. USB MIDI DJ Controller Plug-and-Play
-* **Automated Controller Detection:** Connect any class-compliant DJ controller (Pioneer DDJ-400 / DDJ-FLX4 / SB3, Traktor Kontrol S2/S4, Hercules Inpulse, Numark Mixtrack, etc.) via USB OTG, or a Bluetooth MIDI controller. Controllers are found through Android's MIDI service and can be plugged in and out while Mixxx is running.
+* **Automated Controller Detection:** Connect any class-compliant DJ controller (Pioneer DDJ-400 / DDJ-FLX4 / SB3 / SR, Traktor Kontrol S2/S4, Hercules Inpulse, Numark Mixtrack, etc.) via USB OTG, or a Bluetooth MIDI controller. Controllers are found through Android's MIDI service and can be plugged in and out while Mixxx is running.
 * **Automatic Mapping:** On first connection Mixxx assigns and enables the matching official mapping; nothing to configure.
+* **Built-in Pioneer DDJ-SR (2013) Mapping:** Full 4-deck mapping with 14-bit controls, soft takeover, Pad Plus, slicer approximation, sampler LEDs, FX1/FX2 (units 1–4), mapping `<settings>` options, and Android shortcuts (`SHIFT + left LOAD` = FX, `SHIFT + right LOAD` = Library, `SHIFT + BACK` = maximized library). *Requires leaving Serato mode once: power off, hold left `SHIFT + PLAY/PAUSE` while powering on, turn left `KEYLOCK` on, then power-cycle.*
 * **USB Permission Prompt:** MIDI-only controllers need no permission. HID controllers and controllers whose sound card Mixxx drives directly ask once for USB access; tick *Always* and accept.
 * **Native Desktop Mappings:** Direct compatibility with Mixxx's extensive library of JavaScript and XML controller mappings.
 
