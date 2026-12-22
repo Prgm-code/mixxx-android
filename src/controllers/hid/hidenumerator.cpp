@@ -127,6 +127,7 @@ HidEnumerator::~HidEnumerator() {
 #ifdef __ANDROID__
     qDeleteAll(m_removedDevices);
 #endif
+    const std::lock_guard<std::mutex> lock(mixxx::hid::hidApiMutex());
     hid_exit();
 }
 
@@ -209,7 +210,12 @@ QList<Controller*> HidEnumerator::queryDevices() {
 #else
 
     QStringList enumeratedDevices;
-    hid_device_info* p_device_info_list = hid_enumerate(0x0, 0x0);
+    hid_device_info* p_device_info_list = nullptr;
+    {
+        // The controllers created below fetch their report descriptors in the background
+        const std::lock_guard<std::mutex> lock(mixxx::hid::hidApiMutex());
+        p_device_info_list = hid_enumerate(0x0, 0x0);
+    }
     for (const auto* p_device_info = p_device_info_list;
             p_device_info;
             p_device_info = p_device_info->next) {

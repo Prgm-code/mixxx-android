@@ -35,6 +35,11 @@ namespace mixxx {
 
 namespace hid {
 
+std::mutex& hidApiMutex() {
+    static std::mutex s_mutex;
+    return s_mutex;
+}
+
 #ifndef Q_OS_ANDROID
 DeviceInfo::DeviceInfo(const hid_device_info& device_info)
         : vendor_id(device_info.vendor_id),

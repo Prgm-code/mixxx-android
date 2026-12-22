@@ -5,6 +5,7 @@
 #if defined(Q_OS_ANDROID)
 #include <QJniObject>
 #endif
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -20,6 +21,14 @@ typedef struct hid_device_ hid_device;
 namespace mixxx {
 
 namespace hid {
+
+/// Serializes the HIDAPI calls that are not bound to an open device.
+///
+/// hid_enumerate(), hid_open(), hid_open_path(), hid_error(nullptr) and
+/// hid_exit() share global state inside of HIDAPI (e.g. the global error
+/// string) without any locking. Calling them from different threads at the
+/// same time corrupts the heap.
+std::mutex& hidApiMutex();
 
 /// Detached copy of `struct hid_device_info`.
 ///
