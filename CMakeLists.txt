@@ -82,8 +82,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL Android)
   set(
     ANDROID_ABI
     "arm64-v8a"
-    CACHE
-    STRING
+    CACHE STRING
     "Android ABI to build for (arm64-v8a, x86_64, armeabi-v7a, x86)"
   )
   set_property(
@@ -2504,15 +2503,11 @@ if(ANDROID)
     PUBLIC __STDC_CONSTANT_MACROS __STDC_LIMIT_MACROS __STDC_FORMAT_MACROS
   )
   set_property(TARGET mixxx-lib PROPERTY ANDROID_ABIS "${ANDROID_ABI}")
-  target_compile_definitions(
-    mixxx-lib
-    PUBLIC ANDROID_PACKAGE_NAME="org.mixxx"
-  )
+  target_compile_definitions(mixxx-lib PUBLIC ANDROID_PACKAGE_NAME="org.mixxx")
   qt_add_executable(mixxx src/main.cpp MANUAL_FINALIZATION)
   set_property(
     TARGET mixxx
-    PROPERTY
-      QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/android"
+    PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/android"
   )
   set_target_properties(mixxx PROPERTIES QT_ANDROID_ABIS "${ANDROID_ABI}")
   set_target_properties(mixxx PROPERTIES QT_ANDROID_PACKAGE_NAME "org.mixxx")
@@ -2524,8 +2519,7 @@ if(ANDROID)
   # upstream Mixxx version.
   set_target_properties(
     mixxx
-    PROPERTIES
-      QT_ANDROID_APPLICATION_ARGUMENTS "--new-ui"
+    PROPERTIES QT_ANDROID_APPLICATION_ARGUMENTS "--new-ui"
   )
   # From Android 10 on: functions of the C library that Mixxx and Qt use
   # only exist from Android 11/13/14 on, see the libccompat part of
@@ -2570,8 +2564,7 @@ if(ANDROID)
   # version, so look it up instead of hardcoding both the version and the
   # architecture.
   file(
-    GLOB
-    ANDROID_LIBOMP_CANDIDATES
+    GLOB ANDROID_LIBOMP_CANDIDATES
     "${CMAKE_ANDROID_NDK}/toolchains/llvm/prebuilt/${ANDROID_NDK_HOST_SYSTEM_NAME}/lib/clang/*/lib/linux/${ANDROID_LLVM_ARCH}/libomp.so"
   )
   if(NOT ANDROID_LIBOMP_CANDIDATES)
@@ -3025,7 +3018,11 @@ if(BUILD_TESTING)
 endif()
 
 find_package(benchmark)
-default_option(BUILD_BENCH "Build mixxx-benchmark" "benchmark_FOUND;BUILD_TESTING")
+default_option(
+  BUILD_BENCH
+  "Build mixxx-benchmark"
+  "benchmark_FOUND;BUILD_TESTING"
+)
 if(BUILD_BENCH AND BUILD_TESTING)
   if(benchmark_FOUND)
     message(STATUS "Found google-benchmark: mixxx-benchmark enabled")
