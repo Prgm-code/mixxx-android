@@ -239,10 +239,22 @@ void keepRunningWhilePlaying(QObject* pParent) {
                 QStringLiteral("num_decks"),
                 ControlFlag::NoAssertIfMissing};
         std::vector<std::unique_ptr<PollingControlProxy>> deckPlay;
-        bool running = false;
         int idleSeconds = 0;
+        int retryCountdownSeconds = 0;
+        int retryBackoffSeconds = 0;
     };
     auto pState = std::make_shared<State>();
+    if (auto* pGuiApp = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        QObject::connect(pGuiApp,
+                &QGuiApplication::applicationStateChanged,
+                pParent,
+                [pState](Qt::ApplicationState state) {
+                    if (state == Qt::ApplicationActive) {
+                        pState->retryCountdownSeconds = 0;
+                        pState->retryBackoffSeconds = 0;
+                    }
+                });
+    }
     auto* pTimer = new QTimer(pParent);
     QObject::connect(pTimer, &QTimer::timeout, pParent, [pState]() {
         const int numDecks = static_cast<int>(pState->numDecks.get());
@@ -257,12 +269,28 @@ void keepRunningWhilePlaying(QObject* pParent) {
         for (const auto& pPlay : pState->deckPlay) {
             playing = playing || pPlay->toBool();
         }
+        const bool serviceRunning =
+                QJniObject::callStaticMethod<jboolean>(
+                        "org/mixxx/PlaybackService", "isRunning", "()Z") != JNI_FALSE;
         if (playing) {
             pState->idleSeconds = 0;
-            if (pState->running) {
+            if (serviceRunning) {
+                pState->retryCountdownSeconds = 0;
+                pState->retryBackoffSeconds = 0;
                 return;
             }
-            pState->running = true;
+            if (QGuiApplication::applicationState() != Qt::ApplicationActive) {
+                return;
+            }
+            if (pState->retryCountdownSeconds > 0) {
+                pState->retryCountdownSeconds -= kPlaybackCheckMillis / 1000;
+                return;
+            }
+            pState->retryBackoffSeconds =
+                    pState->retryBackoffSeconds == 0
+                    ? 2
+                    : std::min(30, pState->retryBackoffSeconds * 2);
+            pState->retryCountdownSeconds = pState->retryBackoffSeconds;
             const QString title = QStringLiteral("Mixxx");
             const QString text = QCoreApplication::translate(
                     "QmlApplication", "Playing. Tap to open Mixxx.");
@@ -276,14 +304,15 @@ void keepRunningWhilePlaying(QObject* pParent) {
             });
             return;
         }
-        if (!pState->running) {
+        if (!serviceRunning) {
+            pState->idleSeconds = 0;
             return;
         }
         pState->idleSeconds += kPlaybackCheckMillis / 1000;
         if (pState->idleSeconds < kPlaybackIdleSeconds) {
             return;
         }
-        pState->running = false;
+        pState->idleSeconds = 0;
         QNativeInterface::QAndroidApplication::runOnAndroidMainThread([]() {
             QJniObject::callStaticMethod<void>("org/mixxx/PlaybackService",
                     "stop",

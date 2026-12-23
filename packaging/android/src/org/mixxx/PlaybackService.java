@@ -23,8 +23,13 @@ public class PlaybackService extends Service {
     private static final String TAG = "MixxxPlayback";
     private static final String CHANNEL_ID = "playback";
     private static final int NOTIFICATION_ID = 7422;
+    private static volatile boolean sRunning = false;
 
     private PowerManager.WakeLock mWakeLock;
+
+    public static boolean isRunning() {
+        return sRunning;
+    }
 
     public static void start(Context context, String title, String text) {
         Intent intent = new Intent(context, PlaybackService.class);
@@ -74,10 +79,12 @@ public class PlaybackService extends Service {
                 startForeground(NOTIFICATION_ID, builder.build());
             }
         } catch (RuntimeException e) {
+            sRunning = false;
             Log.w(TAG, "Unable to run the playback service in the foreground", e);
             stopSelf();
             return START_NOT_STICKY;
         }
+        sRunning = true;
         if (mWakeLock == null) {
             PowerManager power = getSystemService(PowerManager.class);
             mWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mixxx:playback");
@@ -91,6 +98,7 @@ public class PlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        sRunning = false;
         AudioHelper.abandonAudioFocus(this);
         if (mWakeLock != null && mWakeLock.isHeld()) {
             mWakeLock.release();
