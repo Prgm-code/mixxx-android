@@ -36,6 +36,14 @@ QFileInfoList removableStorageRoots() {
             roots.append(volume);
         }
     }
+    // USB drives that Android keeps out of /storage (under /mnt/media_rw),
+    // readable with access to all files
+    const QList<AndroidStorageVolume> mountedVolumes = androidStorageVolumes();
+    for (const AndroidStorageVolume& volume : mountedVolumes) {
+        if (!volume.path.startsWith(QLatin1String("/storage/"))) {
+            roots.append(QFileInfo(volume.path));
+        }
+    }
     roots.append(QFileInfo(QStringLiteral("/storage/emulated/0")));
     // Copies of USB sticks, read as if the stick was plugged in
     roots += QDir(kDriveCopiesFolder).entryInfoList(QDir::AllDirs | QDir::NoDotAndDotDot);

@@ -49,8 +49,8 @@ public class StorageHelper {
                         continue;
                     }
                     final File directory = directoryOf(volume);
-                    // Mounted for the system only (e.g. a USB drive only the
-                    // Files app may open, under /mnt/media_rw): useless to apps
+                    // Mounted for the system only, and Mixxx has no access to
+                    // all files: useless to apps
                     if (directory == null || !readableByApps(directory)) {
                         continue;
                     }
@@ -111,12 +111,15 @@ public class StorageHelper {
         return false;
     }
 
-    /// Whether a volume is shared with apps: under /storage, where Android
-    /// puts the volumes apps use. A drive mounted only for the system (e.g.
-    /// for its Files app) stays under /mnt/media_rw, which Mixxx's readers
-    /// don't look at, even if it may be listed there.
+    /// Whether Mixxx can read a volume: under /storage, where Android puts
+    /// the volumes all apps use, or under /mnt/media_rw, where USB drives stay
+    /// on many devices (Android only shares "adoptable" disks with all apps).
+    /// Apps with access to all files can read the latter, but only from the
+    /// first start after the access was granted; until then list() fails.
     private static boolean readableByApps(File directory) {
-        return directory.getAbsolutePath().startsWith("/storage/") && directory.list() != null;
+        final String path = directory.getAbsolutePath();
+        return (path.startsWith("/storage/") || path.startsWith("/mnt/media_rw/")) &&
+                directory.list() != null;
     }
 
     /// The volume name in one field of the tab-separated line
