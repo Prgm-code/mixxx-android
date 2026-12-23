@@ -1006,12 +1006,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             <!-- DECK 1 (Channel 1: 0x90 / 0xB0) -->
             <control>
                 <group>[Channel1]</group>
-                <key>PioneerDDJSR.play</key>
+                <key>play</key>
                 <description>PLAY/PAUSE (Deck 1)</description>
                 <status>0x90</status>
                 <midino>0x0B</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -1026,12 +1026,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             </control>
             <control>
                 <group>[Channel1]</group>
-                <key>PioneerDDJSR.cue</key>
+                <key>cue_default</key>
                 <description>CUE (Deck 1)</description>
                 <status>0x90</status>
                 <midino>0x0C</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -1937,12 +1937,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             <!-- DECK 2 (Channel 2: 0x91 / 0xB1) -->
             <control>
                 <group>[Channel2]</group>
-                <key>PioneerDDJSR.play</key>
+                <key>play</key>
                 <description>PLAY/PAUSE (Deck 2)</description>
                 <status>0x91</status>
                 <midino>0x0B</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -1957,12 +1957,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             </control>
             <control>
                 <group>[Channel2]</group>
-                <key>PioneerDDJSR.cue</key>
+                <key>cue_default</key>
                 <description>CUE (Deck 2)</description>
                 <status>0x91</status>
                 <midino>0x0C</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -2868,12 +2868,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             <!-- DECK 3 (Channel 3: 0x92 / 0xB2) -->
             <control>
                 <group>[Channel3]</group>
-                <key>PioneerDDJSR.play</key>
+                <key>play</key>
                 <description>PLAY/PAUSE (Deck 3)</description>
                 <status>0x92</status>
                 <midino>0x0B</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -2888,12 +2888,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             </control>
             <control>
                 <group>[Channel3]</group>
-                <key>PioneerDDJSR.cue</key>
+                <key>cue_default</key>
                 <description>CUE (Deck 3)</description>
                 <status>0x92</status>
                 <midino>0x0C</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -3799,12 +3799,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             <!-- DECK 4 (Channel 4: 0x93 / 0xB3) -->
             <control>
                 <group>[Channel4]</group>
-                <key>PioneerDDJSR.play</key>
+                <key>play</key>
                 <description>PLAY/PAUSE (Deck 4)</description>
                 <status>0x93</status>
                 <midino>0x0B</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
@@ -3819,12 +3819,12 @@ Credits: Hilton Rudham's original DDJ-SR mapping (MIT, 2014-2017) and DJMaxergy'
             </control>
             <control>
                 <group>[Channel4]</group>
-                <key>PioneerDDJSR.cue</key>
+                <key>cue_default</key>
                 <description>CUE (Deck 4)</description>
                 <status>0x93</status>
                 <midino>0x0C</midino>
                 <options>
-                    <script-binding/>
+                    <normal/>
                 </options>
             </control>
             <control>
