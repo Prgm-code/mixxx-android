@@ -3330,6 +3330,7 @@ if(BUILD_TESTING)
         src/test/qmlcontrolproxytest.cpp
         src/test/qmldurationformattertest.cpp
         src/test/qmleffectsproxytest.cpp
+        src/test/qmlframeclocktest.cpp
         src/test/qmlkeyutilstest.cpp
         src/test/qmllibraryproxytest.cpp
         src/test/qmlspinnypositiontest.cpp

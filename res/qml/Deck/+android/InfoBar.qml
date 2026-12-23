@@ -33,12 +33,14 @@ Rectangle {
         id: bpmControl
         group: root.group
         key: "bpm"
+        updateInterval: 100
     }
 
     Mixxx.ControlProxy {
         id: rateControl
         group: root.group
         key: "rate"
+        updateInterval: 100
     }
 
     Mixxx.ControlProxy {

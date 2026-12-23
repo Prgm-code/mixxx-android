@@ -157,6 +157,8 @@ PioneerDDJSR.option = function(name, fallback) {
 
 // Last value sent to each LED, so that only changes are sent
 PioneerDDJSR.ledCache = {};
+// Last quantized VU level sent per deck, so repeated values are not re-sent
+PioneerDDJSR.vuCache = [-1, -1, -1, -1];
 
 PioneerDDJSR.send = function(status, note, on) {
     const value = on ? 0x7F : 0x00;
@@ -177,6 +179,7 @@ PioneerDDJSR.forgetDeckLeds = function(deck) {
             delete PioneerDDJSR.ledCache[key];
         }
     });
+    PioneerDDJSR.vuCache[deck] = -1;
 };
 
 PioneerDDJSR.deckLed = function(deck, note, on) {
@@ -269,6 +272,7 @@ PioneerDDJSR.beatMs = function(group) {
 PioneerDDJSR.init = function() {
     PioneerDDJSR.connections = {};
     PioneerDDJSR.ledCache = {};
+    PioneerDDJSR.vuCache = [-1, -1, -1, -1];
     PioneerDDJSR.msbs = {};
     PioneerDDJSR.blinkOn = false;
     PioneerDDJSR.vuMasterMode = false;
@@ -346,6 +350,7 @@ PioneerDDJSR.shutdown = function() {
         });
     }
     PioneerDDJSR.ledCache = {};
+    PioneerDDJSR.vuCache = [-1, -1, -1, -1];
     PioneerDDJSR.msbs = {};
 
     for (let deck = 0; deck < 4; deck++) {
@@ -470,6 +475,10 @@ PioneerDDJSR.vuMeter = function(deck, value) {
     if (engine.getValue(PioneerDDJSR.groups[deck], "peak_indicator") > 0) {
         level = 0x7F;
     }
+    if (PioneerDDJSR.vuCache[deck] === level) {
+        return;
+    }
+    PioneerDDJSR.vuCache[deck] = level;
     midi.sendShortMsg(PioneerDDJSR.CC + deck, 0x02, level);
 };
 
@@ -478,8 +487,10 @@ PioneerDDJSR.levelIndicatorSwitch = function(_channel, _control, value) {
     PioneerDDJSR.vuMasterMode = value > 0;
     for (let deck = 0; deck < 4; deck++) {
         if (PioneerDDJSR.vuMasterMode) {
+            PioneerDDJSR.vuCache[deck] = 0;
             midi.sendShortMsg(PioneerDDJSR.CC + deck, 0x02, 0x00);
         } else {
+            PioneerDDJSR.vuCache[deck] = -1;
             PioneerDDJSR.vuMeter(deck, engine.getValue(PioneerDDJSR.groups[deck], "vu_meter"));
         }
     }

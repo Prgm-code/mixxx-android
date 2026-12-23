@@ -128,6 +128,7 @@ Item {
 
                         group: root.group
                         key: "bpm"
+                        updateInterval: 100
                     }
                 }
 
@@ -146,6 +147,7 @@ Item {
 
                         group: root.group
                         key: "rate_ratio"
+                        updateInterval: 100
                     }
                 }
             }

@@ -221,6 +221,7 @@ DeviceDescription parse(const uint8_t* pData, size_t length) {
                     description.midi.inMaxPacketSize = maxPacket & 0x7ff;
                 } else {
                     description.midi.outEndpoint = address;
+                    description.midi.outMaxPacketSize = maxPacket & 0x7ff;
                 }
             }
         } else if (type == kCsEndpoint && descriptorLength >= 4 && currentStream >= 0 &&

@@ -58,13 +58,13 @@ Rectangle {
             id: vuControl
             group: meter.group
             key: meter.vuKey
-            updateInterval: 33
+            updateInterval: 28
         }
         Mixxx.ControlProxy {
             id: peakControl
             group: meter.group
             key: meter.peakKey
-            updateInterval: 33
+            updateInterval: 28
         }
 
         Item {
