@@ -20,8 +20,9 @@ Rectangle {
 
         group: root.group
         key: root.key
-        // Drawn on the ticks of the frame clock, with the waveforms
-        updateInterval: 33
+        // Drawn on the ticks of the frame clock, with the waveforms;
+        // 28 ms leaves headroom under a 33.3 ms (30 fps) grid so timers do not skip a tick.
+        updateInterval: 28
     }
 
     Item {

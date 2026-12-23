@@ -46,28 +46,6 @@ Item {
     }
 
     Mixxx.ControlProxy {
-        id: bpmControl
-        group: root.group
-        key: "bpm"
-    }
-    Mixxx.ControlProxy {
-        id: rateControl
-        group: root.group
-        key: "rate"
-    }
-    Mixxx.ControlProxy {
-        id: durationControl
-        group: root.group
-        key: "duration"
-    }
-    Mixxx.ControlProxy {
-        id: playPositionControl
-        group: root.group
-        key: "playposition"
-        // Changes with every audio buffer; this is enough for the screen
-        updateInterval: 100
-    }
-    Mixxx.ControlProxy {
         id: keyControl
         group: root.group
         key: "visual_key"
@@ -541,4 +519,3 @@ Item {
         }
     }
 }
-
