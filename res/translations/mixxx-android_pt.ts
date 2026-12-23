@@ -2387,6 +2387,74 @@ Cue</translation>
             <translation>📁 Pastas de música local</translation>
         </message>
         <message>
+            <source>1. Where is your music?</source>
+            <translation>1. Onde está sua música?</translation>
+        </message>
+        <message>
+            <source>Allow</source>
+            <translation>Permitir</translation>
+        </message>
+        <message>
+            <source>Close Mixxx</source>
+            <translation>Fechar o Mixxx</translation>
+        </message>
+        <message>
+            <source>🔌 No USB drive or SD card detected. Plug it in: it appears here by itself after a few seconds.</source>
+            <translation>🔌 Nenhum disco USB ou cartão SD detectado. Conecte-o: ele aparecerá aqui em alguns segundos.</translation>
+        </message>
+        <message>
+            <source>2. Choose the folders to add</source>
+            <translation>2. Escolha as pastas para adicionar</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Voltar</translation>
+        </message>
+        <message>
+            <source>✔ Added</source>
+            <translation>✔ Adicionada</translation>
+        </message>
+        <message>
+            <source>➕ Add all of this</source>
+            <translation>➕ Adicionar tudo</translation>
+        </message>
+        <message>
+            <source>➕ Add</source>
+            <translation>➕ Adicionar</translation>
+        </message>
+        <message>
+            <source>Tap to see its folders</source>
+            <translation>Toque para ver as pastas</translation>
+        </message>
+        <message>
+            <source>Allow Mixxx to access all files to read it</source>
+            <translation>Para ler, permita que o Mixxx acesse todos os arquivos</translation>
+        </message>
+        <message>
+            <source>Permission granted. Close Mixxx and open it again to read it</source>
+            <translation>Permissão concedida. Feche o Mixxx e abra-o de novo para ler</translation>
+        </message>
+        <message>
+            <source>Android is checking it, wait a moment…</source>
+            <translation>O Android está verificando, aguarde um momento…</translation>
+        </message>
+        <message>
+            <source>Android can&apos;t read its format</source>
+            <translation>O Android não consegue ler o formato</translation>
+        </message>
+        <message>
+            <source>Android doesn&apos;t let Mixxx read it</source>
+            <translation>O Android não deixa o Mixxx ler</translation>
+        </message>
+        <message>
+            <source>Could not add %1. It may be unreadable or already part of an added folder.</source>
+            <translation>Não foi possível adicionar %1. Pode estar ilegível ou já fazer parte de uma pasta adicionada.</translation>
+        </message>
+        <message>
+            <source>⚠️ No folders added yet. Choose them below.</source>
+            <translation>⚠️ Nenhuma pasta adicionada. Escolha-as abaixo.</translation>
+        </message>
+        <message>
             <source>🔄 Scanning...</source>
             <translation>🔄 A analisar...</translation>
         </message>
@@ -2415,44 +2483,8 @@ Cue</translation>
             <translation>🗑 Remover</translation>
         </message>
         <message>
-            <source>⚠️ No folders added yet. Use the buttons below to add one.</source>
-            <translation>⚠️ Ainda não há pastas adicionadas. Usa os botões abaixo para adicionar uma.</translation>
-        </message>
-        <message>
-            <source>Shortcuts (standard Android locations):</source>
-            <translation>Atalhos (localizações padrão do Android):</translation>
-        </message>
-        <message>
-            <source>🎵 Music (/sdcard)</source>
-            <translation>🎵 Música (/sdcard)</translation>
-        </message>
-        <message>
-            <source>📥 Downloads (/Download)</source>
-            <translation>📥 Transferências (/Download)</translation>
-        </message>
-        <message>
-            <source>▲ Hide browser</source>
-            <translation>▲ Ocultar explorador</translation>
-        </message>
-        <message>
-            <source>📂 Browse / other folder...</source>
-            <translation>📂 Explorar / outra pasta...</translation>
-        </message>
-        <message>
             <source>🔄 Rescan music</source>
             <translation>🔄 Reanalisar música</translation>
-        </message>
-        <message>
-            <source>🔍 Device folder browser:</source>
-            <translation>🔍 Explorador de pastas do dispositivo:</translation>
-        </message>
-        <message>
-            <source>⬆ Up</source>
-            <translation>⬆ Subir</translation>
-        </message>
-        <message>
-            <source>Subfolders in this location (tap to open):</source>
-            <translation>Subpastas nesta localização (toca para abrir):</translation>
         </message>
         <message>
             <source>(No more subfolders)</source>

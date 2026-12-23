@@ -11,12 +11,17 @@ Category {
 
     property bool dirty: false
     property var sourcesList: []
-    property bool showFolderBrowser: false
-    property string currentBrowserPath: "/storage/emulated/0/Music"
+    // See MobileLibrary.storageVolumes()
+    property var volumes: []
+    // The root of the chosen storage: the browser doesn't leave it
+    property string volumePath: ""
+    property string currentBrowserPath: ""
+    property string folderError: ""
     property var subDirectoriesList: []
     property var backupList: []
     property string backupMessage: ""
     property bool backupError: false
+    readonly property bool isScanning: Mixxx.Library ? (Mixxx.Library.libraryScanActive || (Mixxx.Library.scanner && Mixxx.Library.scanner.running)) : false
 
     function refreshBackups() {
         root.backupList = Mixxx.MobileLibrary.backups();
@@ -26,46 +31,105 @@ Category {
     function backupLabel(name) {
         return name.replace("_", "  ").replace(/-(\d\d)-(\d\d)$/, ":$1:$2");
     }
-    readonly property bool isScanning: Mixxx.Library ? (Mixxx.Library.libraryScanActive || (Mixxx.Library.scanner && Mixxx.Library.scanner.running)) : false
 
     function refreshSources() {
-        if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.getSourcesList) {
+        if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.getSourcesList)
             root.sourcesList = Mixxx.MobileLibrary.getSourcesList();
+
+    }
+
+    function refreshVolumes() {
+        const volumes = Mixxx.MobileLibrary.storageVolumes();
+        // Only on changes, the cards are created again
+        if (JSON.stringify(volumes) !== JSON.stringify(root.volumes))
+            root.volumes = volumes;
+
+        // At first, or when the chosen drive was unplugged
+        if (!volumes.some((volume) => {
+            return volume.path.length > 0 && volume.path === root.volumePath;
+        })) {
+            const first = volumes.find((volume) => {
+                return volume.state === "ready";
+            });
+            root.openVolume(first ? first.path : "");
         }
+    }
+
+    function volumeStateText(state) {
+        switch (state) {
+        case "ready":
+            return qsTr("Tap to see its folders");
+        case "access":
+            return qsTr("Allow Mixxx to access all files to read it");
+        case "restart":
+            return qsTr("Permission granted. Close Mixxx and open it again to read it");
+        case "checking":
+            return qsTr("Android is checking it, wait a moment…");
+        case "unsupported":
+            return qsTr("Android can't read its format");
+        default:
+            return qsTr("Android doesn't let Mixxx read it");
+        }
+    }
+
+    function openVolume(path) {
+        root.volumePath = path;
+        root.currentBrowserPath = path;
+        root.updateSubDirs();
+    }
+
+    // "USB drive  ›  Music  ›  House"
+    function currentLocationText() {
+        const volume = root.volumes.find((volume) => {
+            return volume.path === root.volumePath;
+        });
+        if (!volume || root.volumePath.length === 0)
+            return "";
+
+        const folders = root.currentBrowserPath.substring(root.volumePath.length).split("/");
+        return [volume.name].concat(folders.filter((folder) => {
+            return folder.length > 0;
+        })).join("  ›  ");
     }
 
     function updateSubDirs() {
-        if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.getSubDirectories) {
-            root.subDirectoriesList = Mixxx.MobileLibrary.getSubDirectories(root.currentBrowserPath);
+        root.folderError = "";
+        if (root.currentBrowserPath.length === 0) {
+            root.subDirectoriesList = [];
+            return ;
         }
+        // Without the folders Windows and Android keep on drives
+        const systemFolders = ["$RECYCLE.BIN", "System Volume Information", "LOST.DIR"];
+        root.subDirectoriesList = Mixxx.MobileLibrary.getSubDirectories(root.currentBrowserPath).filter((name) => {
+            return !systemFolders.includes(name);
+        });
+    }
+
+    function childPath(dirName) {
+        return root.currentBrowserPath + (root.currentBrowserPath.endsWith("/") ? "" : "/") + dirName;
     }
 
     function goUpDir() {
-        var p = root.currentBrowserPath;
-        var lastSlash = p.lastIndexOf("/");
-        if (lastSlash > 0) {
-            root.currentBrowserPath = p.substring(0, lastSlash);
-        } else {
-            root.currentBrowserPath = "/storage/emulated/0";
-        }
+        if (root.currentBrowserPath === root.volumePath)
+            return ;
+
+        root.currentBrowserPath = root.currentBrowserPath.substring(0, root.currentBrowserPath.lastIndexOf("/"));
         root.updateSubDirs();
     }
 
     function selectSubDir(dirName) {
-        var base = root.currentBrowserPath;
-        if (!base.endsWith("/")) {
-            base += "/";
-        }
-        root.currentBrowserPath = base + dirName;
+        root.currentBrowserPath = root.childPath(dirName);
         root.updateSubDirs();
     }
 
     function addQuickFolder(path) {
-        if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.addSourcePath) {
-            Mixxx.MobileLibrary.addSourcePath(path);
+        if (Mixxx.MobileLibrary.addSourcePath(path)) {
+            root.folderError = "";
             Mixxx.Library.rescanLibrary();
-            root.refreshSources();
+        } else {
+            root.folderError = qsTr("Could not add %1. It may be unreadable or already part of an added folder.").arg(path);
         }
+        root.refreshSources();
     }
 
     function removeFolder(path) {
@@ -77,9 +141,13 @@ Category {
     }
 
     function isFolderAdded(path) {
-        if (!root.sourcesList) return false;
+        if (!root.sourcesList)
+            return false;
+
         for (var i = 0; i < root.sourcesList.length; i++) {
-            if (root.sourcesList[i].path === path) return true;
+            if (root.sourcesList[i].path === path)
+                return true;
+
         }
         return false;
     }
@@ -87,12 +155,9 @@ Category {
     function load() {
         root.refreshSources();
         root.refreshBackups();
-        if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.defaultMusicDirectory) {
-            root.currentBrowserPath = Mixxx.MobileLibrary.defaultMusicDirectory();
-        }
-        if (Mixxx.StreamingManager) {
+        if (Mixxx.StreamingManager)
             Mixxx.StreamingManager.refreshCacheSize();
-        }
+
     }
 
     function save() {
@@ -100,29 +165,39 @@ Category {
     }
 
     label: qsTr("Music Library")
-
     Component.onCompleted: {
         root.load();
     }
 
-    Connections {
-        target: Mixxx.MobileLibrary
-
-        function onSourcesChanged() {
-            root.refreshSources();
-        }
+    // Drives come and go, and the access to all files is granted in the
+    // settings of Android
+    Timer {
+        interval: 3000
+        repeat: true
+        running: root.visible && Qt.application.state === Qt.ApplicationActive
+        triggeredOnStart: true
+        onTriggered: root.refreshVolumes()
     }
 
     Connections {
-        target: Mixxx.Library
+        function onSourcesChanged() {
+            root.refreshSources();
+        }
 
+        target: Mixxx.MobileLibrary
+    }
+
+    Connections {
         function onLibraryScanActiveChanged() {
             root.refreshSources();
         }
+
+        target: Mixxx.Library
     }
 
     ScrollView {
         id: scrollView
+
         anchors.bottom: libraryAction.top
         anchors.bottomMargin: 8
         anchors.left: parent.left
@@ -146,6 +221,7 @@ Category {
 
                 ColumnLayout {
                     id: localCol
+
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 12
@@ -173,13 +249,16 @@ Category {
 
                             Text {
                                 id: scannerStatusText
+
                                 anchors.centerIn: parent
                                 font.pixelSize: 11
                                 font.bold: true
                                 color: root.isScanning ? "#ff9100" : "#00e676"
                                 text: root.isScanning ? qsTr("🔄 Scanning...") : qsTr("✔ Collection ready")
                             }
+
                         }
+
                     }
 
                     Text {
@@ -238,11 +317,11 @@ Category {
                                         }
 
                                         Text {
-                                            text: qsTr("%1 tracks indexed").arg(modelData.trackCount || 0) +
-                                                  (modelData.totalSecond > 0 ? " • " + qsTr("%1 min").arg(Math.round(modelData.totalSecond / 60)) : "")
+                                            text: qsTr("%1 tracks indexed").arg(modelData.trackCount || 0) + (modelData.totalSecond > 0 ? " • " + qsTr("%1 min").arg(Math.round(modelData.totalSecond / 60)) : "")
                                             font.pixelSize: 10
                                             color: "#00e5ff"
                                         }
+
                                     }
 
                                     Skin.Button {
@@ -258,8 +337,11 @@ Category {
                                             root.removeFolder(modelData.path);
                                         }
                                     }
+
                                 }
+
                             }
+
                         }
 
                         // Empty State if no folder configured
@@ -273,286 +355,295 @@ Category {
                             RowLayout {
                                 anchors.centerIn: parent
                                 spacing: 8
+
                                 Text {
-                                    text: qsTr("⚠️ No folders added yet. Use the buttons below to add one.")
+                                    text: qsTr("⚠️ No folders added yet. Choose them below.")
                                     font.pixelSize: 11
                                     color: "#ffb74d"
                                 }
+
                             }
+
                         }
+
                     }
 
-                    // --- ACCESOS RÁPIDOS ANDROID ---
+                    // --- STORAGE: internal, SD cards and USB drives ---
                     Text {
-                        text: qsTr("Shortcuts (standard Android locations):")
+                        text: qsTr("1. Where is your music?")
                         font.bold: true
-                        font.pixelSize: 12
-                        color: "#b0bec5"
+                        font.pixelSize: 14
+                        color: Theme.white
                     }
 
-                    Flow {
+                    GridLayout {
                         Layout.fillWidth: true
-                        spacing: 8
+                        columns: localCol.width >= 560 ? 2 : 1
+                        columnSpacing: 8
+                        rowSpacing: 8
 
-                        Skin.Button {
-                            height: 32
-                            width: 170
-                            activeColor: "#00e5ff"
-                            backgroundColor: root.isFolderAdded("/storage/emulated/0/Music") ? "#004d40" : "#1a2533"
-                            normalColor: root.isFolderAdded("/storage/emulated/0/Music") ? "#00e676" : "#ffffff"
-                            font.bold: true
-                            font.pixelSize: 11
-                            text: (root.isFolderAdded("/storage/emulated/0/Music") ? "✔ " : "➕ ") + qsTr("🎵 Music (/sdcard)")
-                            onClicked: {
-                                root.addQuickFolder("/storage/emulated/0/Music");
-                            }
-                        }
-
-                        Skin.Button {
-                            height: 32
-                            width: 180
-                            activeColor: "#00e5ff"
-                            backgroundColor: root.isFolderAdded("/storage/emulated/0/Download") ? "#004d40" : "#1a2533"
-                            normalColor: root.isFolderAdded("/storage/emulated/0/Download") ? "#00e676" : "#ffffff"
-                            font.bold: true
-                            font.pixelSize: 11
-                            text: (root.isFolderAdded("/storage/emulated/0/Download") ? "✔ " : "➕ ") + qsTr("📥 Downloads (/Download)")
-                            onClicked: {
-                                root.addQuickFolder("/storage/emulated/0/Download");
-                            }
-                        }
-
-                        Skin.Button {
-                            height: 32
-                            width: 160
-                            activeColor: "#00e5ff"
-                            backgroundColor: root.isFolderAdded("/storage/emulated/0/Mixxx") ? "#004d40" : "#1a2533"
-                            normalColor: root.isFolderAdded("/storage/emulated/0/Mixxx") ? "#00e676" : "#ffffff"
-                            font.bold: true
-                            font.pixelSize: 11
-                            text: (root.isFolderAdded("/storage/emulated/0/Mixxx") ? "✔ " : "➕ ") + "💽 Mixxx DJ (/Mixxx)"
-                            onClicked: {
-                                root.addQuickFolder("/storage/emulated/0/Mixxx");
-                            }
-                        }
-
-                        // The SD cards and USB drives Android has mounted,
-                        // read again whenever the settings are shown
                         Repeater {
-                            model: root.visible ? Mixxx.MobileLibrary.removableVolumes() : []
+                            model: root.volumes
 
-                            Skin.Button {
+                            Rectangle {
+                                id: volumeCard
+
                                 required property var modelData
+                                readonly property bool ready: modelData.state === "ready"
+                                readonly property bool selected: ready && modelData.path === root.volumePath
 
-                                height: 32
-                                width: Math.max(170, implicitWidth + 24)
-                                activeColor: "#00e5ff"
-                                backgroundColor: root.isFolderAdded(modelData.path) ? "#004d40" : "#1a2533"
-                                normalColor: root.isFolderAdded(modelData.path) ? "#00e676" : "#ffffff"
-                                font.bold: true
-                                font.pixelSize: 11
-                                text: (root.isFolderAdded(modelData.path) ? "✔ " : "➕ ") + (modelData.kind === "sd" ? "💾 " : "🔌 ") + modelData.name
-                                onClicked: {
-                                    // Without access to all files Android
-                                    // may list the card as empty
-                                    if (!Mixxx.MobileLibrary.hasFullStorageAccess()) {
-                                        Mixxx.MobileLibrary.requestFullStorageAccess();
+                                Layout.fillWidth: true
+                                // The same width for all of them
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: 60
+                                radius: 8
+                                color: selected ? "#123a4a" : "#161b24"
+                                border.color: selected ? "#00e5ff" : (ready ? "#334155" : "#ffb74d")
+                                border.width: selected ? 2 : 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    spacing: 10
+
+                                    Text {
+                                        text: volumeCard.modelData.kind === "internal" ? "📱" : (volumeCard.modelData.kind === "sd" ? "💾" : "🔌")
+                                        font.pixelSize: 22
                                     }
-                                    root.addQuickFolder(modelData.path);
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: volumeCard.modelData.name
+                                            textFormat: Text.PlainText
+                                            elide: Text.ElideRight
+                                            font.bold: true
+                                            font.pixelSize: 14
+                                            color: Theme.white
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.volumeStateText(volumeCard.modelData.state)
+                                            wrapMode: Text.WordWrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                            font.pixelSize: 11
+                                            color: volumeCard.ready ? "#90a4ae" : "#ffb74d"
+                                        }
+
+                                    }
+
+                                    Skin.Button {
+                                        Layout.preferredHeight: 40
+                                        Layout.preferredWidth: Math.max(100, implicitWidth + 12)
+                                        visible: volumeCard.modelData.state === "access" || volumeCard.modelData.state === "restart"
+                                        activeColor: "#ffab40"
+                                        backgroundColor: "#3a2a14"
+                                        normalColor: "#ffd180"
+                                        text: volumeCard.modelData.state === "access" ? qsTr("Allow") : qsTr("Close Mixxx")
+                                        onClicked: {
+                                            if (volumeCard.modelData.state === "access")
+                                                Mixxx.MobileLibrary.requestFullStorageAccess();
+                                            else
+                                                Qt.quit();
+                                        }
+                                    }
+
                                 }
+
+                                TapHandler {
+                                    enabled: volumeCard.ready
+                                    onTapped: root.openVolume(volumeCard.modelData.path)
+                                }
+
                             }
+
                         }
+
                     }
 
-                    // --- BOTÓN EXPLORAR / AÑADIR OTRA CARPETA ---
-                    RowLayout {
+                    Text {
                         Layout.fillWidth: true
-                        spacing: 10
-
-                        Skin.Button {
-                            Layout.preferredHeight: 36
-                            Layout.preferredWidth: 220
-                            activeColor: "#00ffff"
-                            backgroundColor: root.showFolderBrowser ? "#00363a" : "#263238"
-                            normalColor: "#00e5ff"
-                            font.bold: true
-                            font.pixelSize: 11
-                            text: root.showFolderBrowser ? qsTr("▲ Hide browser") : qsTr("📂 Browse / other folder...")
-                            onClicked: {
-                                root.showFolderBrowser = !root.showFolderBrowser;
-                                if (root.showFolderBrowser) {
-                                    root.updateSubDirs();
-                                }
-                            }
-                        }
-
-                        Skin.Button {
-                            Layout.preferredHeight: 36
-                            Layout.preferredWidth: 190
-                            activeColor: "#00e5ff"
-                            backgroundColor: "#1565c0"
-                            normalColor: "#ffffff"
-                            font.bold: true
-                            font.pixelSize: 11
-                            text: qsTr("🔄 Rescan music")
-                            enabled: !root.isScanning
-                            onClicked: {
-                                if (Mixxx.Library && Mixxx.Library.rescanLibrary) {
-                                    Mixxx.Library.rescanLibrary();
-                                }
-                            }
-                        }
+                        visible: !root.volumes.some((volume) => {
+                            return volume.kind !== "internal";
+                        })
+                        text: qsTr("🔌 No USB drive or SD card detected. Plug it in: it appears here by itself after a few seconds.")
+                        font.pixelSize: 12
+                        color: "#90a4ae"
+                        wrapMode: Text.WordWrap
                     }
 
-                    // --- PANEL EXPANDIBLE DE EXPLORADOR DE CARPETAS ---
+                    // --- FOLDERS OF THE CHOSEN STORAGE ---
+                    Text {
+                        text: qsTr("2. Choose the folders to add")
+                        font.bold: true
+                        font.pixelSize: 14
+                        color: Theme.white
+                    }
+
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: browserCol.implicitHeight + 20
                         color: "#111620"
-                        radius: 6
-                        border.color: "#00e5ff44"
+                        radius: 8
+                        border.color: "#334155"
                         border.width: 1
-                        visible: root.showFolderBrowser
 
                         ColumnLayout {
                             id: browserCol
-                            anchors.fill: parent
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
                             anchors.margins: 10
                             spacing: 8
 
-                            Text {
-                                text: qsTr("🔍 Device folder browser:")
-                                font.bold: true
-                                font.pixelSize: 12
-                                color: "#00e5ff"
-                            }
-
-                            // Current path display with Back/Up button
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: 8
 
                                 Skin.Button {
-                                    Layout.preferredHeight: 32
-                                    Layout.preferredWidth: 80
+                                    Layout.preferredHeight: 44
+                                    Layout.preferredWidth: 100
+                                    enabled: root.currentBrowserPath !== root.volumePath
+                                    opacity: enabled ? 1 : 0.4
                                     activeColor: "#00ffff"
                                     backgroundColor: "#1c2a38"
                                     normalColor: "#ffffff"
-                                    font.bold: true
-                                    font.pixelSize: 11
-                                    text: qsTr("⬆ Up")
-                                    onClicked: {
-                                        root.goUpDir();
-                                    }
-                                }
-
-                                TextField {
-                                    id: pathInputField
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 32
-                                    text: root.currentBrowserPath
-                                    color: "#ffffff"
-                                    font.pixelSize: 11
-                                    background: Rectangle {
-                                        color: "#18222d"
-                                        radius: 4
-                                        border.color: pathInputField.activeFocus ? "#00ffff" : "#37474f"
-                                        border.width: 1
-                                    }
-                                    onAccepted: {
-                                        root.currentBrowserPath = text.trim();
-                                        root.updateSubDirs();
-                                    }
-                                }
-                            }
-
-                            // Subdirectories flow
-                            Text {
-                                text: qsTr("Subfolders in this location (tap to open):")
-                                font.pixelSize: 10
-                                color: "#90a4ae"
-                            }
-
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 6
-
-                                Repeater {
-                                    model: root.subDirectoriesList
-
-                                    Rectangle {
-                                        height: 28
-                                        width: dirLabel.implicitWidth + 20
-                                        radius: 4
-                                        color: "#1e293b"
-                                        border.color: "#334155"
-                                        border.width: 1
-
-                                        RowLayout {
-                                            anchors.centerIn: parent
-                                            spacing: 4
-                                            Text { text: "📁"; font.pixelSize: 11 }
-                                            Text {
-                                                id: dirLabel
-                                                text: modelData
-                                                color: "#e2e8f0"
-                                                font.pixelSize: 11
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            onClicked: {
-                                                root.selectSubDir(modelData);
-                                            }
-                                        }
-                                    }
+                                    arrowLeft: true
+                                    text: qsTr("Back")
+                                    onClicked: root.goUpDir()
                                 }
 
                                 Text {
-                                    visible: !root.subDirectoriesList || root.subDirectoriesList.length === 0
-                                    text: qsTr("(No more subfolders)")
-                                    font.pixelSize: 10
-                                    color: "#64748b"
+                                    Layout.fillWidth: true
+                                    text: root.currentLocationText()
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideLeft
+                                    font.bold: true
+                                    font.pixelSize: 13
+                                    color: "#00e5ff"
                                 }
-                            }
-
-                            // Confirm Add Button
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
 
                                 Skin.Button {
-                                    Layout.preferredHeight: 34
-                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 44
+                                    Layout.preferredWidth: Math.max(150, implicitWidth + 12)
+                                    enabled: root.volumePath.length > 0 && !root.isFolderAdded(root.currentBrowserPath)
                                     activeColor: "#00e676"
                                     backgroundColor: "#004d40"
-                                    normalColor: "#ffffff"
-                                    font.bold: true
-                                    font.pixelSize: 11
-                                    text: qsTr("✔ Add '%1' to the library").arg(root.currentBrowserPath)
-                                    onClicked: {
-                                        root.addQuickFolder(root.currentBrowserPath);
-                                        root.showFolderBrowser = false;
-                                    }
+                                    normalColor: enabled ? "#ffffff" : "#00e676"
+                                    text: root.isFolderAdded(root.currentBrowserPath) ? qsTr("✔ Added") : qsTr("➕ Add all of this")
+                                    onClicked: root.addQuickFolder(root.currentBrowserPath)
                                 }
 
-                                Skin.Button {
-                                    Layout.preferredHeight: 34
-                                    Layout.preferredWidth: 90
-                                    activeColor: "#ff5252"
-                                    backgroundColor: "#2c3440"
-                                    normalColor: "#b0bec5"
-                                    font.pixelSize: 11
-                                    text: qsTr("Close")
-                                    onClicked: {
-                                        root.showFolderBrowser = false;
-                                    }
-                                }
                             }
+
+                            ListView {
+                                id: folderList
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.min(6, Math.max(1, count)) * 50
+                                boundsBehavior: Flickable.StopAtBounds
+                                clip: true
+                                model: root.subDirectoriesList
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: folderList.count === 0
+                                    text: qsTr("(No more subfolders)")
+                                    font.pixelSize: 12
+                                    color: "#90a4ae"
+                                }
+
+                                ScrollBar.vertical: ScrollBar {
+                                    policy: folderList.contentHeight > folderList.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                                }
+
+                                delegate: Rectangle {
+                                    id: folderRow
+
+                                    required property int index
+                                    required property string modelData
+                                    readonly property string path: root.childPath(modelData)
+                                    readonly property bool added: root.isFolderAdded(path)
+
+                                    width: ListView.view.width
+                                    height: 50
+                                    color: index % 2 === 0 ? "#161d29" : "#111620"
+
+                                    TapHandler {
+                                        onTapped: root.selectSubDir(folderRow.modelData)
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 18
+                                        spacing: 10
+
+                                        Text {
+                                            text: "📁"
+                                            font.pixelSize: 18
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: folderRow.modelData
+                                            textFormat: Text.PlainText
+                                            elide: Text.ElideRight
+                                            font.pixelSize: 14
+                                            color: Theme.white
+                                        }
+
+                                        Skin.Button {
+                                            Layout.preferredHeight: 40
+                                            Layout.preferredWidth: Math.max(110, implicitWidth + 12)
+                                            enabled: !folderRow.added
+                                            activeColor: "#00e676"
+                                            backgroundColor: folderRow.added ? "#004d40" : "#1a2533"
+                                            normalColor: folderRow.added ? "#00e676" : "#ffffff"
+                                            text: folderRow.added ? qsTr("✔ Added") : qsTr("➕ Add")
+                                            onClicked: root.addQuickFolder(folderRow.path)
+                                        }
+
+                                    }
+
+                                }
+
+                            }
+
                         }
+
                     }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: root.folderError.length > 0
+                        text: root.folderError
+                        textFormat: Text.PlainText
+                        font.pixelSize: 12
+                        color: "#ff8a80"
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Skin.Button {
+                        Layout.preferredHeight: 44
+                        Layout.preferredWidth: Math.max(190, implicitWidth + 16)
+                        activeColor: "#00e5ff"
+                        backgroundColor: "#1565c0"
+                        normalColor: "#ffffff"
+                        text: qsTr("🔄 Rescan music")
+                        enabled: !root.isScanning
+                        onClicked: Mixxx.Library.rescanLibrary()
+                    }
+
                 }
+
             }
 
             // ================= 2. CACHÉ DE STREAMING (NAVIDROME / AUDIUS / TIDAL) =================
@@ -566,6 +657,7 @@ Category {
 
                 ColumnLayout {
                     id: streamingCol
+
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 10
@@ -612,9 +704,13 @@ Category {
                                 Text {
                                     text: {
                                         var bytes = Mixxx.StreamingManager ? Mixxx.StreamingManager.cacheSizeBytes : 0;
-                                        if (bytes <= 0) return qsTr("0 MB (cache empty)");
+                                        if (bytes <= 0)
+                                            return qsTr("0 MB (cache empty)");
+
                                         var mb = bytes / (1024 * 1024);
-                                        if (mb > 1024) return (mb / 1024).toFixed(2) + " GB";
+                                        if (mb > 1024)
+                                            return (mb / 1024).toFixed(2) + " GB";
+
                                         return mb.toFixed(1) + " MB";
                                     }
                                     font.bold: true
@@ -631,7 +727,9 @@ Category {
                                     horizontalAlignment: Text.AlignRight
                                     Layout.fillWidth: true
                                 }
+
                             }
+
                         }
 
                         Skin.Button {
@@ -643,13 +741,16 @@ Category {
                             font.bold: true
                             text: qsTr("🗑️ Clear cache")
                             onClicked: {
-                                if (Mixxx.StreamingManager) {
+                                if (Mixxx.StreamingManager)
                                     Mixxx.StreamingManager.clearCache();
-                                }
+
                             }
                         }
+
                     }
+
                 }
+
             }
 
             // ================= LIBRARY BACKUP =================
@@ -662,7 +763,10 @@ Category {
                 border.width: 1
 
                 ColumnLayout {
+                    // [AI-GENERATED DISCLAIMER END: Autonomously generated by an AI agent]
+
                     id: backupCol
+
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 10
@@ -704,8 +808,6 @@ Category {
                         }
 
                         Connections {
-                            target: Mixxx.MobileLibrary
-
                             function onBackupFinished(ok, message) {
                                 root.backupError = !ok;
                                 root.backupMessage = message;
@@ -716,6 +818,8 @@ Category {
                                 restorePopup.restoring = ok;
                                 restoreMessage.text = message;
                             }
+
+                            target: Mixxx.MobileLibrary
                         }
 
                         Text {
@@ -725,6 +829,7 @@ Category {
                             color: root.backupError ? "#ff8a80" : "#69f0ae"
                             wrapMode: Text.WordWrap
                         }
+
                     }
 
                     // [AI-GENERATED DISCLAIMER START: Autonomously generated by an AI agent]
@@ -733,7 +838,6 @@ Category {
                         visible: Mixxx.MobileLibrary.backupRunning || Mixxx.MobileLibrary.restoreRunning
                         indeterminate: true
                     }
-                    // [AI-GENERATED DISCLAIMER END: Autonomously generated by an AI agent]
 
                     Text {
                         visible: root.backupList.length === 0
@@ -773,9 +877,13 @@ Category {
                                     restorePopup.open();
                                 }
                             }
+
                         }
+
                     }
+
                 }
+
             }
 
             // ================= REKORDBOX STICK BACKUP =================
@@ -795,16 +903,17 @@ Category {
                 border.width: 1
 
                 Connections {
-                    target: Mixxx.MobileLibrary
-
                     function onDriveBackupFinished(message, error) {
                         driveBackupCard.message = message;
                         driveBackupCard.messageIsError = error;
                     }
+
+                    target: Mixxx.MobileLibrary
                 }
 
                 ColumnLayout {
                     id: driveBackupCol
+
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 10
@@ -852,6 +961,7 @@ Category {
                             color: "#607d8b"
                             wrapMode: Text.WordWrap
                         }
+
                     }
 
                     Repeater {
@@ -891,7 +1001,9 @@ Category {
                                     driveBackupCard.message = error;
                                 }
                             }
+
                         }
+
                     }
 
                     RowLayout {
@@ -909,12 +1021,14 @@ Category {
                                 to: 1
                                 value: Mixxx.MobileLibrary.driveBackupProgress
                             }
+
                             Text {
                                 Layout.fillWidth: true
                                 text: Mixxx.MobileLibrary.driveBackupFilesTotal > 0 ? qsTr("%1 of %2 files").arg(Mixxx.MobileLibrary.driveBackupFilesDone).arg(Mixxx.MobileLibrary.driveBackupFilesTotal) : qsTr("Reading the stick…")
                                 font.pixelSize: 11
                                 color: Theme.white
                             }
+
                         }
 
                         Skin.Button {
@@ -927,6 +1041,7 @@ Category {
                             text: qsTr("STOP")
                             onClicked: Mixxx.MobileLibrary.cancelDriveBackup()
                         }
+
                     }
 
                     Text {
@@ -937,7 +1052,9 @@ Category {
                         color: driveBackupCard.messageIsError ? "#ff8a80" : "#69f0ae"
                         wrapMode: Text.WordWrap
                     }
+
                 }
+
             }
 
             // ================= 3. OPCIONES DE BÚSQUEDA Y METADATOS =================
@@ -951,6 +1068,7 @@ Category {
 
                 ColumnLayout {
                     id: searchCol
+
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 10
@@ -981,6 +1099,7 @@ Category {
                                 root.dirty = true;
                             }
                         }
+
                     }
 
                     Rectangle {
@@ -1007,8 +1126,11 @@ Category {
                                 root.dirty = true;
                             }
                         }
+
                     }
+
                 }
+
             }
 
             // ================= 4. PRE-ANÁLISIS DE TONALIDAD & BPM =================
@@ -1022,6 +1144,7 @@ Category {
 
                 ColumnLayout {
                     id: analysisCol
+
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 10
@@ -1058,9 +1181,9 @@ Category {
                             font.pixelSize: 11
                             text: qsTr("⚡ Analyze tracks without BPM/key")
                             onClicked: {
-                                if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.analyzeUnanalyzedTracks) {
+                                if (Mixxx.MobileLibrary && Mixxx.MobileLibrary.analyzeUnanalyzedTracks)
                                     Mixxx.MobileLibrary.analyzeUnanalyzedTracks();
-                                }
+
                             }
                         }
 
@@ -1076,15 +1199,26 @@ Category {
                             text: qsTr("🔄 Re-analyze the whole collection")
                             onClicked: reanalyzePopup.open()
                         }
+
                     }
+
                 }
+
             }
+
         }
+
     }
 
     // ================= BARRA INFERIOR FIJA: ACCIONES Y ESTADO =================
     Rectangle {
+        // [AI-GENERATED DISCLAIMER END: Autonomously generated by an AI agent]
+
         id: libraryAction
+
+        // [AI-GENERATED DISCLAIMER START: Autonomously generated by an AI agent]
+        readonly property bool narrowFooter: width > 0 && width < 560
+
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -1093,10 +1227,6 @@ Category {
         border.color: "#282d3c"
         border.width: 1
         radius: 8
-
-        // [AI-GENERATED DISCLAIMER START: Autonomously generated by an AI agent]
-        readonly property bool narrowFooter: width > 0 && width < 560
-        // [AI-GENERATED DISCLAIMER END: Autonomously generated by an AI agent]
 
         RowLayout {
             anchors.fill: parent
@@ -1114,14 +1244,17 @@ Category {
 
                 RowLayout {
                     id: statusRow
+
                     anchors.centerIn: parent
                     spacing: 8
+
                     Text {
                         text: root.isScanning ? "⏳" : (root.dirty ? "●" : "✓")
                         font.bold: true
                         font.pixelSize: 13
                         color: (root.isScanning || root.dirty) ? "#ffb300" : "#00e676"
                     }
+
                     Text {
                         visible: !libraryAction.narrowFooter
                         text: root.isScanning ? qsTr("Scanning...") : (root.dirty ? qsTr("Unsaved changes") : qsTr("Collection ready"))
@@ -1129,10 +1262,15 @@ Category {
                         font.pixelSize: 12
                         color: (root.isScanning || root.dirty) ? "#ffe082" : "#b9f6ca"
                     }
+
                 }
+
             }
 
-            Item { Layout.fillWidth: true; visible: !libraryAction.narrowFooter }
+            Item {
+                Layout.fillWidth: true
+                visible: !libraryAction.narrowFooter
+            }
 
             // Botón Re-escanear Pistas
             Rectangle {
@@ -1148,27 +1286,35 @@ Category {
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: 6
-                    Text { text: "🔄"; font.pixelSize: 12 }
+
+                    Text {
+                        text: "🔄"
+                        font.pixelSize: 12
+                    }
+
                     Text {
                         text: root.isScanning ? qsTr("Scanning...") : qsTr("Scan tracks")
                         font.bold: true
                         font.pixelSize: 12
                         color: "#ffffff"
                     }
+
                 }
 
                 MouseArea {
                     id: rescanMouse
+
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     enabled: !root.isScanning
                     onClicked: {
-                        if (Mixxx.Library && Mixxx.Library.rescanLibrary) {
+                        if (Mixxx.Library && Mixxx.Library.rescanLibrary)
                             Mixxx.Library.rescanLibrary();
-                        }
+
                     }
                 }
+
             }
 
             // Botón Descartar (visible si hay cambios)
@@ -1193,6 +1339,7 @@ Category {
 
                 MouseArea {
                     id: discardMouse
+
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
@@ -1201,6 +1348,7 @@ Category {
                         root.dirty = false;
                     }
                 }
+
             }
 
             // Botón Guardar Preferencias
@@ -1210,9 +1358,7 @@ Category {
                 Layout.minimumWidth: 0
                 Layout.fillWidth: libraryAction.narrowFooter
                 radius: 6
-                color: root.dirty
-                       ? (saveMouse.pressed ? "#009624" : (saveMouse.containsMouse ? "#00e676" : "#00c853"))
-                       : (saveMouse.pressed ? "#0d47a1" : (saveMouse.containsMouse ? "#1e88e5" : "#1976d2"))
+                color: root.dirty ? (saveMouse.pressed ? "#009624" : (saveMouse.containsMouse ? "#00e676" : "#00c853")) : (saveMouse.pressed ? "#0d47a1" : (saveMouse.containsMouse ? "#1e88e5" : "#1976d2"))
                 border.color: root.dirty ? "#69f0ae" : "#64b5f6"
                 border.width: 1.5
 
@@ -1232,10 +1378,12 @@ Category {
                         font.pixelSize: 13
                         color: "#ffffff"
                     }
+
                 }
 
                 MouseArea {
                     id: saveMouse
+
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
@@ -1243,8 +1391,11 @@ Category {
                         root.save();
                     }
                 }
+
             }
+
         }
+
     }
 
     // Re-analyzing the whole collection may replace the beatgrids corrected
@@ -1335,8 +1486,11 @@ Category {
                         reanalyzePopup.close();
                     }
                 }
+
             }
+
         }
+
     }
 
     Popup {
@@ -1351,7 +1505,6 @@ Category {
         dim: true
         closePolicy: restoring ? Popup.NoAutoClose : (Popup.CloseOnEscape | Popup.CloseOnPressOutside)
         padding: 18
-
         onAboutToShow: {
             restoring = false;
             restoreMessage.text = "";
@@ -1429,7 +1582,11 @@ Category {
                         Mixxx.MobileLibrary.startRestore(restorePopup.backupName);
                     }
                 }
+
             }
+
         }
+
     }
+
 }

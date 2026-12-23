@@ -2247,6 +2247,74 @@ Button</source>
         <source>📁 Local music folders</source>
         <translation type="unfinished"></translation>
     </message>
+        <message>
+            <source>1. Where is your music?</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Allow</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Close Mixxx</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>🔌 No USB drive or SD card detected. Plug it in: it appears here by itself after a few seconds.</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>2. Choose the folders to add</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>✔ Added</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>➕ Add all of this</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>➕ Add</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Tap to see its folders</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Allow Mixxx to access all files to read it</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Permission granted. Close Mixxx and open it again to read it</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Android is checking it, wait a moment…</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Android can&apos;t read its format</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Android doesn&apos;t let Mixxx read it</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>Could not add %1. It may be unreadable or already part of an added folder.</source>
+            <translation type="unfinished"></translation>
+        </message>
+        <message>
+            <source>⚠️ No folders added yet. Choose them below.</source>
+            <translation type="unfinished"></translation>
+        </message>
     <message>
         <source>🔄 Scanning...</source>
         <translation type="unfinished"></translation>

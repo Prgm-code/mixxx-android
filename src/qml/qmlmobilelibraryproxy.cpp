@@ -362,22 +362,31 @@ QStringList QmlMobileLibraryProxy::getSubDirectories(const QString& rawPath) con
     return dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Readable, QDir::Name);
 }
 
-QVariantList QmlMobileLibraryProxy::removableVolumes() const {
+QVariantList QmlMobileLibraryProxy::storageVolumes() const {
     QVariantList volumes;
 #ifdef __ANDROID__
-    for (const AndroidStorageVolume& volume : androidStorageVolumes()) {
+    const QList<AndroidStorageVolume> storageVolumes = androidStorageVolumesWithUnreadable();
+    for (const AndroidStorageVolume& volume : storageVolumes) {
+        QString kind = QStringLiteral("usb");
         if (volume.kind == AndroidStorageVolume::Kind::Internal) {
-            continue;
+            kind = QStringLiteral("internal");
+        } else if (volume.kind == AndroidStorageVolume::Kind::SdCard) {
+            kind = QStringLiteral("sd");
         }
         volumes.append(QVariantMap{
                 {QStringLiteral("path"), volume.path},
                 {QStringLiteral("name"), volume.name},
-                {QStringLiteral("kind"),
-                        volume.kind == AndroidStorageVolume::Kind::SdCard
-                                ? QStringLiteral("sd")
-                                : QStringLiteral("usb")},
+                {QStringLiteral("kind"), kind},
+                {QStringLiteral("state"), volume.state},
         });
     }
+#else
+    volumes.append(QVariantMap{
+            {QStringLiteral("path"), QDir::homePath()},
+            {QStringLiteral("name"), QDir::home().dirName()},
+            {QStringLiteral("kind"), QStringLiteral("internal")},
+            {QStringLiteral("state"), QStringLiteral("ready")},
+    });
 #endif
     return volumes;
 }

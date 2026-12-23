@@ -19,6 +19,9 @@ struct AndroidStorageVolume {
     /// The name Android shows it with, e.g. "Tarjeta SD SanDisk"
     QString name;
     Kind kind;
+    /// "ready" or why Mixxx can't read it: "access", "restart", "blocked",
+    /// "checking" or "unsupported" (StorageHelper.STATE_*)
+    QString state;
 };
 
 /// The internal shared storage, SD cards and USB drives Android has mounted
@@ -26,6 +29,10 @@ struct AndroidStorageVolume {
 /// apart: a removable volume whose name doesn't say SD counts as a USB
 /// drive.
 QList<AndroidStorageVolume> androidStorageVolumes();
+
+/// Like androidStorageVolumes(), and also the volumes that are plugged in but
+/// that Mixxx can't read. Their path is empty and their state tells why.
+QList<AndroidStorageVolume> androidStorageVolumesWithUnreadable();
 #endif
 
 /// Root folders of the external drives (USB sticks, SD cards...) that are

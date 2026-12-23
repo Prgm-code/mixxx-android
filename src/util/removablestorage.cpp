@@ -81,11 +81,13 @@ QString removableStorageLabel(const QFileInfo& root) {
 }
 
 #if defined(__ANDROID__)
-QList<AndroidStorageVolume> androidStorageVolumes() {
+namespace {
+
+QList<AndroidStorageVolume> readStorageVolumes(const char* method) {
     QList<AndroidStorageVolume> volumes;
     const QJniObject lines = QJniObject::callStaticMethod<jobjectArray>(
             "org/mixxx/StorageHelper",
-            "volumes",
+            method,
             "(Landroid/content/Context;)[Ljava/lang/String;",
             QNativeInterface::QAndroidApplication::context().object());
     QJniEnvironment env;
@@ -98,12 +100,13 @@ QList<AndroidStorageVolume> androidStorageVolumes() {
     for (jsize i = 0; i < count; ++i) {
         const QJniObject line = QJniObject::fromLocalRef(env->GetObjectArrayElement(array, i));
         const QStringList fields = line.toString().split(QChar('\t'));
-        if (fields.size() < 3 || fields.at(0).isEmpty()) {
+        if (fields.size() < 4) {
             continue;
         }
         AndroidStorageVolume volume;
         volume.path = fields.at(0);
         volume.name = fields.at(1);
+        volume.state = fields.at(3);
         if (fields.at(2) == QLatin1String("internal")) {
             volume.kind = AndroidStorageVolume::Kind::Internal;
         } else if (fields.at(2) == QLatin1String("sd")) {
@@ -114,6 +117,16 @@ QList<AndroidStorageVolume> androidStorageVolumes() {
         volumes.append(volume);
     }
     return volumes;
+}
+
+} // namespace
+
+QList<AndroidStorageVolume> androidStorageVolumes() {
+    return readStorageVolumes("volumes");
+}
+
+QList<AndroidStorageVolume> androidStorageVolumesWithUnreadable() {
+    return readStorageVolumes("allVolumes");
 }
 #endif
 

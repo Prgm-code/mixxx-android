@@ -11,8 +11,12 @@ import android.provider.OpenableColumns;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,9 +32,37 @@ public class StorageHelper {
     public static final String KIND_SD = "sd";
     public static final String KIND_USB = "usb";
 
-    /// One line per mounted volume: path, name and kind (internal, sd or
-    /// usb), separated by tabs
+    /// Mixxx can read the volume
+    public static final String STATE_READY = "ready";
+    /// Mounted, but Mixxx has no access to all files
+    public static final String STATE_NO_ACCESS = "access";
+    /// Mounted, and access to all files was granted while Mixxx was running:
+    /// Android only applies it to drives when the process starts
+    public static final String STATE_RESTART = "restart";
+    /// Mounted, but Android doesn't let Mixxx read it
+    public static final String STATE_BLOCKED = "blocked";
+    /// Android is checking or mounting it
+    public static final String STATE_CHECKING = "checking";
+    /// Android can't read its file system
+    public static final String STATE_UNSUPPORTED = "unsupported";
+
+    /// The group of the processes with access to all files (AID_EXTERNAL_STORAGE)
+    private static final String EXTERNAL_STORAGE_GID = "1077";
+
+    /// One line per volume Mixxx can read: path, name, kind (internal, sd or
+    /// usb) and state, separated by tabs
     public static String[] volumes(Context context) {
+        return listVolumes(context, false);
+    }
+
+    /// Like volumes(), and also the volumes that are plugged in but that
+    /// Mixxx can't read, with the reason as the state (see STATE_*). The path
+    /// of these may be empty.
+    public static String[] allVolumes(Context context) {
+        return listVolumes(context, true);
+    }
+
+    private static String[] listVolumes(Context context, boolean includeUnreadable) {
         List<String> lines = new ArrayList<>();
         try {
             StorageManager manager = context.getSystemService(StorageManager.class);
@@ -43,28 +75,24 @@ public class StorageHelper {
                 // a half-mounted USB drive) must not hide the SD card and
                 // the other volumes behind it
                 try {
-                    final String state = volume.getState();
-                    if (!Environment.MEDIA_MOUNTED.equals(state) &&
-                            !Environment.MEDIA_MOUNTED_READ_ONLY.equals(state)) {
+                    final File directory = readableDirectoryOf(volume);
+                    final String state = directory != null ? STATE_READY : unreadableState(volume);
+                    if (state == null || (directory == null && !includeUnreadable)) {
                         continue;
                     }
-                    final File directory = directoryOf(volume);
-                    // Mounted for the system only, and Mixxx has no access to
-                    // all files: useless to apps
-                    if (directory == null || !readableByApps(directory)) {
-                        continue;
-                    }
-                    final String path = directory.getAbsolutePath();
+                    final String path = directory != null ? directory.getAbsolutePath() : "";
                     // Some devices list the same volume twice; a path with a
                     // tab or newline cannot be represented in the line format
-                    if (!seenPaths.add(path) || path.indexOf('\t') >= 0
+                    if ((!path.isEmpty() && !seenPaths.add(path)) || path.indexOf('\t') >= 0
                             || path.indexOf('\n') >= 0 || path.indexOf('\r') >= 0) {
                         continue;
                     }
-                    final String name = volume.getDescription(context);
-                    lines.add(path + "\t" +
-                            sanitize(name != null ? name : directory.getName()) + "\t" +
-                            kindOf(volume, name));
+                    String name = volume.getDescription(context);
+                    if (name == null) {
+                        name = directory != null ? directory.getName() : "USB";
+                    }
+                    lines.add(path + "\t" + sanitize(name) + "\t" +
+                            kindOf(volume, name) + "\t" + state);
                 } catch (RuntimeException e) {
                     Log.w(TAG, "Skipping a storage volume", e);
                 }
@@ -73,6 +101,71 @@ public class StorageHelper {
             Log.w(TAG, "Unable to list the storage volumes", e);
         }
         return lines.toArray(new String[0]);
+    }
+
+    private static boolean isMounted(StorageVolume volume) {
+        final String state = volume.getState();
+        return Environment.MEDIA_MOUNTED.equals(state) ||
+                Environment.MEDIA_MOUNTED_READ_ONLY.equals(state);
+    }
+
+    /// The folder Mixxx can read the volume at, or null. Besides the one
+    /// Android tells, the two places where it mounts drives are tried.
+    private static File readableDirectoryOf(StorageVolume volume) {
+        if (!isMounted(volume)) {
+            return null;
+        }
+        final File directory = directoryOf(volume);
+        if (directory != null && readableByApps(directory)) {
+            return directory;
+        }
+        final String uuid = volume.getUuid();
+        if (volume.isPrimary() || uuid == null || uuid.isEmpty() || uuid.indexOf('/') >= 0) {
+            return null;
+        }
+        for (String parent : new String[]{"/storage/", "/mnt/media_rw/"}) {
+            final File candidate = new File(parent + uuid);
+            if (readableByApps(candidate)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /// Why Mixxx can't read the volume, or null if it isn't plugged in
+    private static String unreadableState(StorageVolume volume) {
+        if (isMounted(volume)) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                return STATE_BLOCKED;
+            }
+            if (!Environment.isExternalStorageManager()) {
+                return STATE_NO_ACCESS;
+            }
+            return processHasStorageGroup() ? STATE_BLOCKED : STATE_RESTART;
+        }
+        final String state = volume.getState();
+        if (Environment.MEDIA_CHECKING.equals(state)) {
+            return STATE_CHECKING;
+        }
+        if (Environment.MEDIA_UNMOUNTABLE.equals(state) || Environment.MEDIA_NOFS.equals(state)) {
+            return STATE_UNSUPPORTED;
+        }
+        return null;
+    }
+
+    private static boolean processHasStorageGroup() {
+        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/status"))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("Groups:")) {
+                    return Arrays.asList(line.substring("Groups:".length()).trim().split("\\s+"))
+                            .contains(EXTERNAL_STORAGE_GID);
+                }
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "Unable to read the groups of the process", e);
+        }
+        return false;
     }
 
     /// Whether Android has a removable volume that it mounted for apps or is
@@ -97,12 +190,8 @@ public class StorageHelper {
                     return true;
                 }
                 // Mounted, and readable by apps (not for the system only)
-                if (Environment.MEDIA_MOUNTED.equals(state) ||
-                        Environment.MEDIA_MOUNTED_READ_ONLY.equals(state)) {
-                    final File directory = directoryOf(volume);
-                    if (directory != null && readableByApps(directory)) {
-                        return true;
-                    }
+                if (readableDirectoryOf(volume) != null) {
+                    return true;
                 }
             }
         } catch (RuntimeException e) {

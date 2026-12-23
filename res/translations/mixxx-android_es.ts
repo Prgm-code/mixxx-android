@@ -2387,6 +2387,74 @@ Cue</translation>
             <translation>📁 Carpetas de Música Local</translation>
         </message>
         <message>
+            <source>1. Where is your music?</source>
+            <translation>1. ¿Dónde está tu música?</translation>
+        </message>
+        <message>
+            <source>Allow</source>
+            <translation>Permitir</translation>
+        </message>
+        <message>
+            <source>Close Mixxx</source>
+            <translation>Cerrar Mixxx</translation>
+        </message>
+        <message>
+            <source>🔌 No USB drive or SD card detected. Plug it in: it appears here by itself after a few seconds.</source>
+            <translation>🔌 No se detecta ningún disco USB ni tarjeta SD. Conéctalo: aparecerá aquí solo en unos segundos.</translation>
+        </message>
+        <message>
+            <source>2. Choose the folders to add</source>
+            <translation>2. Elige las carpetas que quieres añadir</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Atrás</translation>
+        </message>
+        <message>
+            <source>✔ Added</source>
+            <translation>✔ Añadida</translation>
+        </message>
+        <message>
+            <source>➕ Add all of this</source>
+            <translation>➕ Añadir todo esto</translation>
+        </message>
+        <message>
+            <source>➕ Add</source>
+            <translation>➕ Añadir</translation>
+        </message>
+        <message>
+            <source>Tap to see its folders</source>
+            <translation>Toca para ver sus carpetas</translation>
+        </message>
+        <message>
+            <source>Allow Mixxx to access all files to read it</source>
+            <translation>Para leerlo, permite a Mixxx acceder a todos los archivos</translation>
+        </message>
+        <message>
+            <source>Permission granted. Close Mixxx and open it again to read it</source>
+            <translation>Permiso concedido. Cierra Mixxx y ábrelo de nuevo para leerlo</translation>
+        </message>
+        <message>
+            <source>Android is checking it, wait a moment…</source>
+            <translation>Android lo está revisando, espera un momento…</translation>
+        </message>
+        <message>
+            <source>Android can&apos;t read its format</source>
+            <translation>Android no puede leer su formato</translation>
+        </message>
+        <message>
+            <source>Android doesn&apos;t let Mixxx read it</source>
+            <translation>Android no deja que Mixxx lo lea</translation>
+        </message>
+        <message>
+            <source>Could not add %1. It may be unreadable or already part of an added folder.</source>
+            <translation>No se pudo añadir %1. Puede que no se pueda leer o que ya esté dentro de una carpeta añadida.</translation>
+        </message>
+        <message>
+            <source>⚠️ No folders added yet. Choose them below.</source>
+            <translation>⚠️ Aún no hay carpetas añadidas. Elígelas abajo.</translation>
+        </message>
+        <message>
             <source>🔄 Scanning...</source>
             <translation>🔄 Escaneando...</translation>
         </message>
@@ -2415,44 +2483,8 @@ Cue</translation>
             <translation>🗑 Quitar</translation>
         </message>
         <message>
-            <source>⚠️ No folders added yet. Use the buttons below to add one.</source>
-            <translation>⚠️ No hay carpetas añadidas aún. Pulsa en los botones de abajo para añadir.</translation>
-        </message>
-        <message>
-            <source>Shortcuts (standard Android locations):</source>
-            <translation>Accesos rápidos (Ubicaciones estándar en Android):</translation>
-        </message>
-        <message>
-            <source>🎵 Music (/sdcard)</source>
-            <translation>🎵 Música (/sdcard)</translation>
-        </message>
-        <message>
-            <source>📥 Downloads (/Download)</source>
-            <translation>📥 Descargas (/Download)</translation>
-        </message>
-        <message>
-            <source>▲ Hide browser</source>
-            <translation>▲ Ocultar Explorador</translation>
-        </message>
-        <message>
-            <source>📂 Browse / other folder...</source>
-            <translation>📂 Explorar / Otra Carpeta...</translation>
-        </message>
-        <message>
             <source>🔄 Rescan music</source>
             <translation>🔄 Re-escanear Música</translation>
-        </message>
-        <message>
-            <source>🔍 Device folder browser:</source>
-            <translation>🔍 Explorador de carpetas en el dispositivo:</translation>
-        </message>
-        <message>
-            <source>⬆ Up</source>
-            <translation>⬆ Subir</translation>
-        </message>
-        <message>
-            <source>Subfolders in this location (tap to open):</source>
-            <translation>Subcarpetas encontradas en esta ubicación (toca para entrar):</translation>
         </message>
         <message>
             <source>(No more subfolders)</source>
