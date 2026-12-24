@@ -41,7 +41,7 @@ Mixxx.LibrarySourceTree {
 
                 readonly property bool isPreviewing: !!(tableView && tableView.previewPlaying && file_url && tableView.previewUrl === file_url.toString())
 
-                color: selected ? Theme.accentColor : (row % 2 == 0 ? Theme.sunkenBackgroundColor : Theme.backgroundColor)
+                color: selected ? Theme.librarySelection : (row % 2 == 0 ? Theme.libraryStripe : Theme.libraryPaper)
                 implicitHeight: 38
 
                 Rectangle {
@@ -302,7 +302,7 @@ Mixxx.LibrarySourceTree {
 
             anchors.fill: parent
             anchors.leftMargin: 15
-            color: Theme.textColor
+            color: Theme.libraryInk
             elide: Text.ElideRight
             font.pixelSize: 14
             text: display ?? ""
@@ -405,7 +405,7 @@ Mixxx.LibrarySourceTree {
                     id: keyText
                     font.bold: keyCell.compat > 0
                     font.pixelSize: 12
-                    color: keyCell.compat === 2 ? Theme.libraryKeyMatchColor : (keyCell.compat === 1 ? Theme.libraryKeyHarmonicText : Theme.textColor)
+                    color: keyCell.compat === 2 ? Theme.libraryKeyMatchColor : (keyCell.compat === 1 ? Theme.libraryKeyHarmonicText : Theme.libraryInk)
                     text: display ?? ""
                 }
             }
