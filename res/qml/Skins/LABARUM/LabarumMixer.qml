@@ -2,6 +2,7 @@
 import "../.." as Skin
 import Mixxx 1.0 as Mixxx
 import QtQuick 2.12
+import "../../Theme"
 import QtQuick.Controls
 import QtQuick.Layouts
 
@@ -27,10 +28,10 @@ Rectangle {
     readonly property color leftColor: (show4decks && bankCD) ? "#24e07a" : "#29a8ff"
     readonly property color rightColor: (show4decks && bankCD) ? "#b86bff" : "#ff7b24"
 
-    color: "#0b0f17"
-    border.color: "#1e2636"
-    border.width: 1
-    radius: 8
+    color: Theme.stagePanel
+    border.color: Theme.stageEdge
+    border.width: Theme.simpleStage ? 0 : 1
+    radius: Theme.simpleStage ? 0 : 8
     clip: true
 
     implicitWidth: root.phoneShort ? 194 : (root.twoColKnobs ? 220 : (root.compact ? 204 : 246))
@@ -50,7 +51,7 @@ Rectangle {
 
         width: 6
         radius: 2
-        color: "#07090d"
+        color: Theme.libraryDaylight ? "#506277" : "#07090d"
         border.color: "#1b2230"
         border.width: 1
 
@@ -175,8 +176,8 @@ Rectangle {
 
                     background: Rectangle {
                         radius: 3
-                        color: qfxEnableCtrl.value > 0 ? "#0c2230" : "#111622"
-                        border.color: qfxEnableCtrl.value > 0 ? "#24d4ff" : "#283347"
+                        color: qfxEnableCtrl.value > 0 ? (Theme.libraryDaylight ? "#ccefff" : "#0c2230") : Theme.stageInset
+                        border.color: qfxEnableCtrl.value > 0 ? "#24d4ff" : Theme.stageEdge
                         border.width: 1
                     }
                     contentItem: Text {
@@ -186,7 +187,7 @@ Rectangle {
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
-                        color: qfxEnableCtrl.value > 0 ? "#7de8ff" : "#8b9bb3"
+                        color: qfxEnableCtrl.value > 0 ? Theme.stageBlue : Theme.stageLabel
                         font: cfxBox.font
                         text: cfxBox.displayText || "FILTER"
                     }
@@ -197,7 +198,7 @@ Rectangle {
                         implicitHeight: Math.min(200, contentItem.implicitHeight + 6)
                         padding: 3
                         background: Rectangle {
-                            color: "#0b0f17"
+                            color: Theme.stagePanel
                             border.color: "#24d4ff"
                             border.width: 1
                             radius: 5
@@ -216,7 +217,7 @@ Rectangle {
                         height: 26
                         highlighted: cfxBox.highlightedIndex === index
                         contentItem: Text {
-                            color: highlighted ? "#ffffff" : "#cbd5e1"
+                            color: highlighted ? "#ffffff" : Theme.stageInk
                             font.bold: cfxBox.currentIndex === index
                             font.pixelSize: 10
                             elide: Text.ElideRight
@@ -376,8 +377,8 @@ Rectangle {
             Layout.preferredHeight: Layout.minimumHeight
             Layout.maximumHeight: Layout.minimumHeight
             radius: 5
-            color: "#111622"
-            border.color: "#222b3c"
+            color: Theme.stageInset
+            border.color: Theme.stageEdge
             border.width: 1
             clip: true
 
@@ -472,7 +473,7 @@ Rectangle {
             Rectangle {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                color: "#1e2636"
+                color: Theme.stageEdge
             }
 
             ChannelStrip {
@@ -490,8 +491,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: root.tightHeight ? 26 : 32
             radius: 5
-            color: "#111622"
-            border.color: xfaderDisabledControl.value > 0 ? "#4a2512" : "#222b3c"
+            color: Theme.stageInset
+            border.color: xfaderDisabledControl.value > 0 ? "#4a2512" : Theme.stageEdge
             border.width: 1
 
             LabarumSlider {
@@ -510,7 +511,7 @@ Rectangle {
             Text {
                 visible: xfaderDisabledControl.value > 0
                 anchors.centerIn: parent
-                color: "#ff8a3d"
+                color: Theme.libraryDaylight ? "#873300" : "#ffad6b"
                 font.bold: true
                 font.pixelSize: 10
                 text: "XF BYPASS"

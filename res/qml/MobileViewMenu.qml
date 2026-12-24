@@ -21,7 +21,8 @@ Popup {
     }
     readonly property bool controller: preferences.profile === "controller"
             || (preferences.profile === "auto" && connected)
-    readonly property bool daylight: currentSkin === "LABARUM" && preferences.light
+    readonly property bool hasProfiles: currentSkin === "LABARUM" || currentSkin === "Pulso"
+    readonly property bool daylight: hasProfiles && preferences.light
     readonly property color paper: daylight ? "#ffffff" : "#141d2b"
     readonly property color ink: daylight ? "#0b1829" : "#f5f9ff"
     readonly property color secondary: daylight ? "#36495d" : "#b5c7dc"
@@ -48,7 +49,7 @@ Popup {
 
     component Choice: Button {
         id: choice
-            objectName: text
+        objectName: text
 
         property string detail: ""
         property bool chosen: false
@@ -116,7 +117,7 @@ Popup {
             }
             GridLayout {
                 Layout.fillWidth: true
-                columns: 2
+                columns: root.width >= 560 ? 3 : 2
                 columnSpacing: 8
                 rowSpacing: 8
                 Repeater {
@@ -128,6 +129,7 @@ Popup {
                         detail: {
                             switch (modelData) {
                             case "LABARUM": return qsTr("Decks, ondas y biblioteca");
+                            case "Pulso": return qsTr("Ondas amplias y mezcla sencilla");
                             case "Booth": return qsTr("Cabina con ondas apiladas");
                             case "Classic": return qsTr("Mezclador y decks editables");
                             case "Lite": return qsTr("Dos decks sin ondas");
@@ -144,11 +146,11 @@ Popup {
                 }
             }
             ColumnLayout {
-                visible: root.currentSkin === "LABARUM"
+                visible: root.hasProfiles
                 Layout.fillWidth: true
                 spacing: 9
                 Text {
-                    text: qsTr("Perfil de LABARUM")
+                    text: qsTr("Perfil de %1").arg(root.currentSkin)
                     color: root.ink
                     font.bold: true
                     font.pixelSize: 16

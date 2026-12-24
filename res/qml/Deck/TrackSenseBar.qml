@@ -10,13 +10,16 @@ Rectangle {
 
     required property string group
     property bool compact: false
+    property bool daylight: false
+    readonly property color surface: daylight ? "#ffffff" : "#1b2432"
+    readonly property color ink: daylight ? "#0e355d" : "#cbd5e1"
     readonly property var player: Mixxx.PlayerManager.getPlayer(root.group)
     readonly property bool trackLoaded: !!(player && player.trackLoaded)
     readonly property bool hasStructure: !!(player && player.hasTrackSense)
     readonly property bool analyzing: !!(player && player.trackSenseAnalyzing)
 
-    color: "#101318"
-    border.color: "#222936"
+    color: root.daylight ? "#e7eef7" : "#101318"
+    border.color: root.daylight ? "#a3b6ca" : "#222936"
     border.width: 1
     radius: 4
     implicitHeight: root.compact ? 20 : 24
@@ -123,7 +126,7 @@ Rectangle {
                     radius: 2
                     color: isCurrent
                         ? (beatPulse ? "#ffffff" : player.currentSectionColor)
-                        : (isPast ? Qt.rgba(player.currentSectionColor.r, player.currentSectionColor.g, player.currentSectionColor.b, 0.45) : "#1f2530")
+                        : (isPast ? Qt.rgba(player.currentSectionColor.r, player.currentSectionColor.g, player.currentSectionColor.b, 0.45) : (root.daylight ? "#c7d5e5" : "#1f2530"))
                     border.color: (barNum === 1 || barNum === 5) ? "#4c566a" : "transparent"
                     border.width: 1
                 }
@@ -140,7 +143,7 @@ Rectangle {
             Layout.preferredHeight: root.implicitHeight - 4
             Layout.preferredWidth: rescanLbl.implicitWidth + 8
             radius: 3
-            color: rescanMouse.pressed ? "#0c4a6e" : "#151d28"
+            color: rescanMouse.pressed ? "#0c4a6e" : root.surface
             border.color: root.analyzing ? "#38bdf8" : "#2d3a4b"
             border.width: 1
             visible: root.hasStructure
@@ -149,7 +152,7 @@ Rectangle {
                 id: rescanLbl
 
                 anchors.centerIn: parent
-                color: root.analyzing ? "#7dd3fc" : "#94a3b8"
+                color: rescanMouse.pressed ? "#ffffff" : root.ink
                 font.bold: true
                 font.pixelSize: 8
                 text: root.analyzing ? "..." : "AI"
@@ -174,7 +177,7 @@ Rectangle {
 
         // Beat-in-bar indicator
         Text {
-            color: (player && player.currentBeatInBar === 1) ? "#ffffff" : "#8fa1b3"
+            color: root.daylight ? root.ink : (player && player.currentBeatInBar === 1) ? "#ffffff" : "#8fa1b3"
             font.bold: true
             font.pixelSize: root.compact ? 9 : 10
             text: root.hasStructure ? (player.currentBarInPhrase + "." + player.currentBeatInBar) : "--"
@@ -186,7 +189,7 @@ Rectangle {
             Layout.preferredHeight: root.implicitHeight - 4
             Layout.preferredWidth: Math.max(46, psyncLabel.implicitWidth + 10)
             radius: 3
-            color: psyncMouse.pressed ? "#1e5fb4" : "#1b2432"
+            color: psyncMouse.pressed ? "#1e5fb4" : root.surface
             border.color: "#3b82f6"
             border.width: 1
             visible: root.hasStructure
@@ -195,7 +198,7 @@ Rectangle {
                 id: psyncLabel
 
                 anchors.centerIn: parent
-                color: "#93c5fd"
+                color: psyncMouse.pressed ? "#ffffff" : root.ink
                 font.bold: true
                 font.pixelSize: root.compact ? 8 : 9
                 text: "P.SYNC"
@@ -220,7 +223,7 @@ Rectangle {
             Layout.preferredHeight: root.implicitHeight - 4
             Layout.preferredWidth: Math.max(36, preLabel.implicitWidth + 10)
             radius: 3
-            color: armed ? "#b45309" : (preMouse.pressed ? "#2e3440" : "#1b2432")
+            color: armed ? "#b45309" : (preMouse.pressed ? "#2e3440" : root.surface)
             border.color: armed ? "#fbbf24" : "#4b5563"
             border.width: 1
             visible: root.hasStructure
@@ -229,7 +232,7 @@ Rectangle {
                 id: preLabel
 
                 anchors.centerIn: parent
-                color: parent.armed ? "#fef3c7" : "#cbd5e1"
+                color: parent.armed || preMouse.pressed ? "#ffffff" : root.ink
                 font.bold: true
                 font.pixelSize: root.compact ? 8 : 9
                 text: root.preTriggerShortLabel(player ? player.armedPreTrigger : "")

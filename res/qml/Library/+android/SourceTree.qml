@@ -80,10 +80,18 @@ Mixxx.LibrarySourceTree {
             preferredWidth: 100
 
             delegate: Rectangle {
-                color: decoration
+                color: cover.status === Image.Ready ? decoration : (selected ? Theme.librarySelection : Theme.libraryStripe)
                 implicitHeight: 38
 
+                Text {
+                    anchors.centerIn: parent
+                    visible: cover.status !== Image.Ready
+                    color: Theme.libraryInk
+                    text: "♪"
+                    font.pixelSize: 18
+                }
                 Image {
+                    id: cover
                     anchors.fill: parent
                     asynchronous: true
                     clip: true

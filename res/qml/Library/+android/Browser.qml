@@ -250,7 +250,6 @@ Rectangle {
                                     anchors.right: parent.right
                                     anchors.rightMargin: 30
                                     anchors.verticalCenter: parent.verticalCenter
-                                    clip: true
                                     elide: Text.ElideRight
                                     color: Theme.libraryInk
                                     font.pixelSize: 14
@@ -277,7 +276,7 @@ Rectangle {
                                             orientation: Gradient.Horizontal
 
                                             GradientStop {
-                                                color: Theme.sunkenBackgroundColor
+                                                color: Theme.libraryStripe
                                                 position: 1
                                             }
                                             GradientStop {
@@ -290,7 +289,7 @@ Rectangle {
                                         anchors.right: parent.right
                                         anchors.rightMargin: 5
                                         anchors.verticalCenter: parent.verticalCenter
-                                        border.color: Theme.white
+                                        border.color: Theme.libraryInk
                                         border.width: 2
                                         color: 'transparent'
                                         height: 20
@@ -303,7 +302,7 @@ Rectangle {
 
                                             ShapePath {
                                                 capStyle: ShapePath.RoundCap
-                                                fillColor: Theme.white
+                                                fillColor: Theme.libraryInk
                                                 startX: 6
                                                 startY: 0
                                                 strokeWidth: 2
@@ -319,7 +318,7 @@ Rectangle {
                                             }
                                             ShapePath {
                                                 capStyle: ShapePath.RoundCap
-                                                fillColor: Theme.white
+                                                fillColor: Theme.libraryInk
                                                 startX: 0
                                                 startY: 6
                                                 strokeWidth: 2

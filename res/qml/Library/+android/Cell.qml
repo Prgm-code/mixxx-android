@@ -11,7 +11,7 @@ Rectangle {
     Rectangle {
         id: border
 
-        color: Theme.darkGray2
+        color: Theme.libraryDaylight ? "#c7d5e5" : Theme.darkGray2
         width: 1
 
         anchors {

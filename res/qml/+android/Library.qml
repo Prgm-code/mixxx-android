@@ -171,8 +171,8 @@ Item {
                 visible: root.compactDock && root.librarySourceMode === 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: "#edf3fc"
-                placeholderTextColor: "#7c8ba1"
+                color: Theme.stageInk
+                placeholderTextColor: Theme.stageLabel
                 placeholderText: qsTr("Search your local collection...")
                 font.pixelSize: 11
                 leftPadding: 10
@@ -181,8 +181,8 @@ Item {
                 bottomPadding: 2
                 background: Rectangle {
                     radius: 4
-                    color: "#0e131d"
-                    border.color: dockSearchField.activeFocus ? "#2b92ff" : "#253042"
+                    color: Theme.stageInset
+                    border.color: dockSearchField.activeFocus ? "#2b92ff" : Theme.stageEdge
                     border.width: 1
                 }
                 onTextChanged: {
@@ -233,6 +233,7 @@ Item {
                 Layout.preferredWidth: root.compactDock ? 96 : 130
                 activeColor: Theme.libraryActionText
                 normalColor: Theme.librarySourceTabText
+                backgroundColor: Theme.librarySourceTabBackground
                 highlight: root.showSidebar
                 font.bold: true
                 font.pixelSize: 10
@@ -266,8 +267,8 @@ Item {
                 anchors.leftMargin: 4
                 anchors.rightMargin: 4
                 anchors.topMargin: root.compactDock ? 0 : 3
-                color: "#edf3fc"
-                placeholderTextColor: "#7c8ba1"
+                color: Theme.stageInk
+                placeholderTextColor: Theme.stageLabel
                 placeholderText: qsTr("Search your local collection...")
                 font.pixelSize: 12
                 leftPadding: 10
@@ -275,8 +276,8 @@ Item {
                 background: Rectangle {
                     implicitHeight: 34
                     radius: 4
-                    color: "#111622"
-                    border.color: searchField.activeFocus ? "#2b92ff" : "#253042"
+                    color: Theme.stageInset
+                    border.color: searchField.activeFocus ? "#2b92ff" : Theme.stageEdge
                     border.width: 1
                 }
                 onTextChanged: {

@@ -11,9 +11,9 @@ Rectangle {
     property bool active: false
     property bool disabled: false
     property color activeColor: "#2b92ff"
-    property color idleColor: Theme.libraryDaylight ? "#f5f8fd" : "#141923"
+    property color idleColor: Theme.simpleStage ? Theme.stageInset : Theme.libraryDaylight ? "#f5f8fd" : "#141923"
     property color pressedColor: Theme.libraryDaylight ? "#c4dcfc" : "#232c3d"
-    property color borderColor: Theme.libraryDaylight ? "#7c91ab" : "#283244"
+    property color borderColor: Theme.libraryDaylight ? "#7c91ab" : "#445774"
     property color textColor: Theme.libraryDaylight ? "#071526" : "#dce5f2"
     property color activeTextColor: "#ffffff"
     property int fontSize: 10
@@ -45,13 +45,13 @@ Rectangle {
         }
     }
 
-    radius: buttonRadius
-    border.width: 1
-    border.color: root.disabled ? "#1f2530" : (root.active ? Qt.lighter(root.activeColor, 1.3) : root.borderColor)
+    radius: Theme.simpleStage ? 0 : buttonRadius
+    border.width: Theme.simpleStage && !active ? 0 : 1
+    border.color: root.disabled ? Theme.stageEdge : (root.active ? Qt.lighter(root.activeColor, 1.3) : root.borderColor)
     color: {
-        if (root.disabled) return "#0e1218";
-        if (mouseArea.pressed) return root.active ? Qt.darker(root.activeColor, 1.15) : root.pressedColor;
-        if (root.active) return Qt.darker(root.activeColor, Theme.libraryDaylight ? 2.15 : 1.45);
+        if (root.disabled) return Theme.stageInset;
+        if (mouseArea.pressed) return root.active ? Qt.darker(root.activeColor, 2.5) : root.pressedColor;
+        if (root.active) return Qt.darker(root.activeColor, 2.15);
         return root.idleColor;
     }
 
@@ -76,7 +76,7 @@ Rectangle {
 
     // Top accent bar when active for instant stage readability
     Rectangle {
-        visible: root.active && !root.disabled
+        visible: !Theme.simpleStage && root.active && !root.disabled
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -98,7 +98,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
-            color: root.disabled ? "#8f9eb5" : (root.active ? root.activeTextColor : root.textColor)
+            color: root.disabled ? Theme.stageLabel : (root.active ? root.activeTextColor : root.textColor)
             font.bold: root.bold
             font.pixelSize: root.fontSize
             text: root.text
@@ -108,7 +108,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
-            color: root.active ? "#e3efff" : (Theme.libraryDaylight ? "#263e56" : "#7c8ba1")
+            color: root.active ? "#e3efff" : Theme.stageLabel
             font.pixelSize: Math.max(9, root.fontSize - 2)
             text: root.subtext
         }
