@@ -161,7 +161,7 @@ Rectangle {
             Rectangle {
                 id: columnResizer
 
-                color: Theme.darkGray2
+                color: Theme.stageEdge
                 width: 1
 
                 anchors {
@@ -584,7 +584,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        color: Theme.sunkenBackgroundColor
+        color: Theme.libraryStripe
         height: ultraNarrowBar ? 74 : 48
         border.color: Theme.panelSplitterBackground
         border.width: 1

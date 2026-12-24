@@ -22,7 +22,7 @@ Item {
         id: menu
         controllerManager: manager
         currentSkin: "LABARUM"
-        skins: visible ? ["Classic", "Booth", "LABARUM", "Lite"] : []
+        skins: visible ? ["Classic", "Booth", "LABARUM", "Lite", "Pulso"] : []
         onSkinRequested: name => currentSkin = name
     }
     TestCase {
@@ -58,11 +58,11 @@ Item {
             compare(menu.controller, false);
             choose("Claro");
             compare(menu.daylight, true);
-            for (const name of ["Booth", "Classic", "Lite", "LABARUM"]) {
+            for (const name of ["Pulso", "Booth", "Classic", "Lite", "LABARUM"]) {
                 choose(name);
                 tryCompare(menu, "visible", false);
                 compare(menu.currentSkin, name);
-                compare(menu.daylight, name === "LABARUM");
+                compare(menu.daylight, name === "LABARUM" || name === "Pulso");
                 menu.open();
                 tryCompare(menu, "opened", true);
             }

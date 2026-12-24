@@ -3,7 +3,6 @@ import "../.." as Skin
 import "../../Deck" as DeckComponent
 import "../../Theme"
 import Mixxx 1.0 as Mixxx
-import Mixxx.Controls 1.0 as MixxxControls
 import QtQuick 2.12
 import QtQuick.Layouts
 
@@ -25,8 +24,15 @@ Rectangle {
     property bool compact: false
     property bool rightSide: false
     property bool zenMode: false
+    property bool simple: false
+    onSimpleChanged: {
+        if (simple) {
+            padMode = 0;
+            cueEditMode = false;
+        }
+    }
     property bool controllerView: false
-    readonly property bool heightRoom: controllerView && height >= 280 && width >= 410
+    readonly property bool heightRoom: (controllerView || simple) && height >= 268 && width >= 410
     readonly property bool daylight: Theme.libraryDaylight
 
     signal loadRequested(string group)
@@ -50,10 +56,10 @@ Rectangle {
     property bool rollMode: false
     property bool showElapsed: false
 
-    color: root.daylight ? "#ffffff" : "#0b0f17"
+    color: Theme.stagePanel
     border.color: trackLoaded ? (playingControl.value > 0 ? root.auraColor : Qt.darker(root.auraColor, 1.5)) : "#1f2736"
-    border.width: (trackLoaded && playingControl.value > 0) ? 2 : 1
-    radius: 8
+    border.width: root.simple ? 0 : (trackLoaded && playingControl.value > 0) ? 2 : 1
+    radius: root.simple ? 0 : 8
     clip: true
 
     Mixxx.ControlProxy { id: playingControl; group: root.group; key: "play" }
@@ -181,7 +187,7 @@ Rectangle {
                     width: 16
                     height: 13
                     radius: 3
-                    color: root.deckAccent
+                    color: Qt.darker(root.deckAccent, 1.9)
 
                     Text {
                         anchors.centerIn: parent
@@ -195,7 +201,7 @@ Rectangle {
                 Text {
                     visible: !root.trackLoaded
                     anchors.centerIn: parent
-                    color: "#7c8ba1"
+                    color: "#c2d1e4"
                     font.bold: true
                     font.pixelSize: 9
                     text: "LOAD"
@@ -214,7 +220,7 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    color: root.daylight ? "#071526" : (root.trackLoaded ? "#f2f6fc" : "#647287")
+                    color: root.daylight ? "#071526" : (root.trackLoaded ? "#f2f6fc" : Theme.stageLabel)
                     font.bold: true
                     font.pixelSize: root.heightRoom ? 16 : root.ultraCompact ? 10 : 12
                     text: root.trackLoaded ? (root.track.title || qsTr("Untitled Track")) : qsTr("Tap to load Deck %1").arg(root.group.charAt(root.group.length - 2))
@@ -236,18 +242,18 @@ Rectangle {
                     Text {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        color: root.daylight ? "#354962" : "#8f9eb5"
+                        color: root.daylight ? "#354962" : Theme.stageLabel
                         font.pixelSize: root.heightRoom ? 13 : root.ultraCompact ? 9 : 10
                         text: root.trackLoaded ? (root.track.artist || "") : qsTr("Drag from LIB DOCK or tap")
                     }
 
                     // Key badge
                     Rectangle {
-                        visible: root.trackLoaded
+                        visible: root.trackLoaded && !root.simple
                         Layout.preferredHeight: 15
                         Layout.preferredWidth: keyTextLabel.implicitWidth + 8
                         radius: 3
-                        color: "#151d2b"
+                        color: Theme.stageInset
                         border.color: keylockControl.value > 0 ? "#24e07a" : "#2d384c"
                         border.width: 1
 
@@ -262,7 +268,7 @@ Rectangle {
                         Text {
                             id: keyTextLabel
                             anchors.centerIn: parent
-                            color: keylockControl.value > 0 ? "#6effaf" : "#dce6f5"
+                            color: keylockControl.value > 0 ? (root.daylight ? "#07572b" : "#6effaf") : Theme.stageInk
                             font.bold: true
                             font.pixelSize: 9
                             text: (root.track && root.track.keyText) ? root.track.keyText : "--"
@@ -276,7 +282,7 @@ Rectangle {
 
                     // Explicit Manual AI Auto-Cue Scanner Button (Never auto-scans unprompted!)
                     LabarumButton {
-                        visible: root.trackLoaded
+                        visible: root.trackLoaded && !root.simple
                         Layout.preferredHeight: 15
                         Layout.preferredWidth: root.analyzingSense ? 50 : 44
                         disabled: root.analyzingSense
@@ -300,7 +306,7 @@ Rectangle {
             }
 
             Column {
-                visible: root.controllerView
+                visible: root.controllerView || root.simple
                 Layout.alignment: Qt.AlignVCenter
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -377,21 +383,24 @@ Rectangle {
 
         // ---- 2. Mini Overview Waveform (instant track seek bar; hidden on phoneShort to keep transport visible) ----
         Rectangle {
-            visible: !root.zenMode && (root.controllerView || !root.phoneShort)
+            visible: !root.zenMode && (root.controllerView || root.simple || !root.phoneShort)
             Layout.fillWidth: true
             Layout.minimumHeight: root.controllerView ? 36 : 14
-            Layout.preferredHeight: root.controllerView ? Math.min(86, Math.round(root.height * 0.22)) : (root.ultraCompact ? 24 : (root.compact ? 32 : 38))
+            Layout.preferredHeight: {
+                if (root.simple) return Math.min(74, Math.round(root.height * 0.16));
+                if (root.controllerView) return Math.min(86, Math.round(root.height * 0.22));
+                return root.ultraCompact ? 24 : (root.compact ? 32 : 38);
+            }
             radius: 4
-            color: "#06090f"
-            border.color: "#1a2232"
+            color: Theme.stageWave
+            border.color: Theme.stageEdge
             border.width: 1
             clip: true
 
-            MixxxControls.WaveformOverview {
+            LabarumOverview {
                 anchors.fill: parent
                 anchors.margins: 1
                 group: root.group
-                prominentPosition: true
             }
         }
 
@@ -462,11 +471,14 @@ Rectangle {
             // Inner Pioneer Loop & Tempo/Utility Column (close to center mixer)
             ColumnLayout {
                 Layout.fillHeight: true
+                visible: !root.simple || (root.width >= 360 && !root.controllerView)
+                Layout.maximumWidth: root.simple ? 100 : -1
                 Layout.preferredWidth: root.phoneShort ? 84 : (root.ultraCompact ? 86 : 94)
                 spacing: root.phoneShort ? 2 : 3
 
                 // Manual Loop IN / OUT
                 RowLayout {
+                    visible: !root.simple
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
@@ -542,6 +554,7 @@ Rectangle {
 
                 // MT (Keylock) / Q / SLIP + Nudge ◀ / ▶
                 RowLayout {
+                    visible: !root.simple
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
@@ -596,7 +609,7 @@ Rectangle {
 
         // ---- 4. Performance Mode Switcher Bar (6 Pro Pioneer Modes!) ----
         RowLayout {
-            visible: !root.controllerView
+            visible: !root.controllerView && !root.simple
             Layout.fillWidth: true
             Layout.fillHeight: false
             Layout.preferredHeight: root.phoneShort ? 18 : (root.ultraCompact ? 20 : 24)
@@ -648,10 +661,10 @@ Rectangle {
         Item {
             visible: !root.controllerView
             Layout.fillWidth: true
-            Layout.fillHeight: root.zenMode || !root.ultraCompact
-            Layout.preferredHeight: root.phoneShort ? 48 : (root.ultraCompact ? 64 : 88)
-            Layout.minimumHeight: root.phoneShort ? 42 : (root.ultraCompact ? 56 : 74)
-            Layout.maximumHeight: root.phoneShort ? 58 : 10000
+            Layout.fillHeight: !root.simple && (root.zenMode || !root.ultraCompact)
+            Layout.preferredHeight: root.simple ? 44 : root.phoneShort ? 48 : (root.ultraCompact ? 64 : 88)
+            Layout.minimumHeight: root.simple ? 30 : root.phoneShort ? 42 : (root.ultraCompact ? 56 : 74)
+            Layout.maximumHeight: root.simple ? 44 : root.phoneShort ? 58 : 10000
 
             // MODE 0: HOTCUES (8 Pads w/ live TrackSense / Rekordbox cue labels)
             GridLayout {
@@ -664,7 +677,7 @@ Rectangle {
                 uniformCellWidths: true
 
                 Repeater {
-                    model: 8
+                    model: root.simple ? 4 : 8
 
                     Rectangle {
                         id: cuePad
@@ -690,8 +703,8 @@ Rectangle {
 
                         color: padTouch.pressed
                             ? "#ffffff"
-                            : (hc.isSet ? Qt.darker(hc.color, 1.55) : "#111622")
-                        border.color: root.cueEditMode && hc.isSet ? "#ff3b5c" : (hc.isSet ? hc.color : "#222b3d")
+                            : (hc.isSet ? Qt.darker(hc.color, 2.1) : Theme.stageInset)
+                        border.color: root.cueEditMode && hc.isSet ? "#ff3b5c" : (hc.isSet ? hc.color : Theme.stageEdge)
                         border.width: hc.isSet ? 2 : 1
 
                         Accessible.role: Accessible.Button
@@ -719,9 +732,9 @@ Rectangle {
                             Text {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
-                                color: padTouch.pressed ? "#000000" : (hc.isSet ? "#ffffff" : "#5e6d84")
+                                color: padTouch.pressed ? "#000000" : (hc.isSet ? "#ffffff" : Theme.stageLabel)
                                 font.bold: true
-                                font.pixelSize: root.ultraCompact ? 9 : 11
+                                font.pixelSize: root.simple ? 12 : root.ultraCompact ? 9 : 11
                                 text: root.cueEditMode && hc.isSet ? ("× " + (cuePad.index + 1)) : (cuePad.index + 1)
                             }
                             Text {
@@ -932,7 +945,7 @@ Rectangle {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        color: stemTile.muted ? "#67758a" : "#ffffff"
+                                        color: stemTile.muted ? "#c2d1e4" : "#ffffff"
                                         font.bold: true
                                         font.pixelSize: 10
                                         font.strikeout: stemTile.muted
@@ -941,7 +954,7 @@ Rectangle {
                                     }
 
                                     Text {
-                                        color: stemTile.muted ? "#505c6e" : stemTile.color
+                                        color: stemTile.muted ? "#b4c3da" : stemTile.color
                                         font.bold: true
                                         font.pixelSize: 9
                                         text: stemTile.muted ? "MUTE" : "ON"
@@ -1185,7 +1198,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.preferredHeight: root.heightRoom ? 42 : root.phoneShort ? 28 : (root.ultraCompact ? 32 : (root.compact ? 36 : 42))
+            Layout.preferredHeight: root.simple ? 44 : root.heightRoom ? 42 : root.phoneShort ? 28 : (root.ultraCompact ? 32 : (root.compact ? 36 : 42))
             Layout.minimumHeight: root.phoneShort ? 26 : 30
             Layout.maximumHeight: Layout.preferredHeight
             spacing: root.phoneShort ? 4 : 5
@@ -1198,7 +1211,7 @@ Rectangle {
                 active: cueControl.value > 0 || cueIndicatorCtrl.value > 0
                 activeColor: "#ff951c"
                 text: "CUE"
-                fontSize: root.ultraCompact ? 10 : 12
+                fontSize: root.simple ? 13 : root.ultraCompact ? 10 : 12
                 onPressed: cueControl.value = 1
                 onReleased: cueControl.value = 0
             }
@@ -1211,7 +1224,7 @@ Rectangle {
                 active: playingControl.value > 0
                 activeColor: "#24e07a"
                 text: playingControl.value > 0 ? "|| PAUSE" : "PLAY"
-                fontSize: root.ultraCompact ? 10 : 12
+                fontSize: root.simple ? 13 : root.ultraCompact ? 10 : 12
                 onClicked: playingControl.value = playingControl.value > 0 ? 0 : 1
             }
 
@@ -1223,7 +1236,7 @@ Rectangle {
                 active: syncControl.value > 0 || syncLeaderCtrl.value > 0
                 activeColor: syncLeaderCtrl.value > 0 ? "#ffb320" : "#29a8ff"
                 text: syncLeaderCtrl.value > 0 ? "MASTER" : "SYNC"
-                fontSize: root.ultraCompact ? 9 : 11
+                fontSize: root.simple ? 12 : root.ultraCompact ? 9 : 11
                 onClicked: syncControl.value = syncControl.value > 0 ? 0 : 1
                 onPressAndHold: syncLeaderCtrl.value = syncLeaderCtrl.value > 0 ? 0 : 1
             }
