@@ -130,7 +130,7 @@ Popup {
                             case "LABARUM": return qsTr("Decks, ondas y biblioteca");
                             case "Booth": return qsTr("Cabina con ondas apiladas");
                             case "Classic": return qsTr("Mezclador y decks editables");
-                            case "Lite": return qsTr("Controles sin ondas");
+                            case "Lite": return qsTr("Dos decks sin ondas");
                             default: return "";
                             }
                         }
