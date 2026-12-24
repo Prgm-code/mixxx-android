@@ -121,6 +121,7 @@ Rectangle {
         enabled: !root.disabled
         onPressed: root.pressed()
         onReleased: root.released()
+        onCanceled: root.released()
         onClicked: root.clicked()
         onPressAndHold: root.pressAndHold()
     }
