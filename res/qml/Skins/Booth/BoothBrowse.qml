@@ -29,7 +29,6 @@ Item {
     readonly property var sidebar: sources.sidebar()
 
     // Filled by the cells of the selected row
-    property url cover: ""
     property string title: ""
     property string artist: ""
     property string bpm: ""
@@ -312,7 +311,6 @@ Item {
     }
     Connections {
         function onTracklistChanged() {
-            root.cover = "";
             root.title = "";
             root.artist = "";
             root.bpm = "";
@@ -766,25 +764,6 @@ Item {
                 anchors.top: parent.top
                 spacing: 6
 
-                Rectangle {
-                    color: "#16181b"
-                    height: width
-                    width: parent.width
-
-                    Image {
-                        anchors.fill: parent
-                        asynchronous: true
-                        fillMode: Image.PreserveAspectCrop
-                        source: root.cover
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        color: "#3a3c40"
-                        font.pixelSize: 40
-                        text: "♪"
-                        visible: root.cover.toString().length === 0
-                    }
-                }
                 Text {
                     color: "#ffffff"
                     font.pixelSize: 15

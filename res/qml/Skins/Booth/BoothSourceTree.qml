@@ -23,43 +23,11 @@ Mixxx.LibrarySourceTree {
         }
     }
 
-    // The default columns with the position after the cover
     function playlistColumns() {
-        const columns = [];
-        for (let i = 0; i < root.defaultColumns.length; ++i) {
-            columns.push(root.defaultColumns[i]);
-            if (i === 0) {
-                columns.push(root.positionColumn);
-            }
-        }
-        return columns;
+        return [root.positionColumn, ...root.defaultColumns];
     }
 
     defaultColumns: [
-        Mixxx.TrackListColumn {
-            columnIdx: Mixxx.TrackListColumn.SQLColumns.Album
-            preferredWidth: 40
-            role: Mixxx.TrackListColumn.Role.Cover
-
-            delegate: RowCell {
-                id: coverCell
-
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    asynchronous: true
-                    fillMode: Image.PreserveAspectCrop
-                    source: cover_art
-                }
-                Binding {
-                    property: "cover"
-                    restoreMode: Binding.RestoreNone
-                    target: root.infoTarget
-                    value: cover_art
-                    when: selected && !!root.infoTarget
-                }
-            }
-        },
         Mixxx.TrackListColumn {
             columnIdx: Mixxx.TrackListColumn.SQLColumns.Title
             fillSpan: 3
