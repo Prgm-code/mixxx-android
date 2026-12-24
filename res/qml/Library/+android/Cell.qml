@@ -6,7 +6,7 @@ Rectangle {
 
     Drag.dragType: Drag.None
     anchors.fill: parent
-    color: selected ? Theme.accentColor : (row % 2 == 0 ? Theme.sunkenBackgroundColor : Theme.backgroundColor)
+    color: selected ? Theme.librarySelection : (row % 2 == 0 ? Theme.libraryStripe : Theme.libraryPaper)
 
     Rectangle {
         id: border

@@ -14,7 +14,7 @@ Rectangle {
 
     required property var model
 
-    color: Theme.darkGray
+    color: Theme.libraryDaylight ? Theme.libraryPaper : Theme.darkGray
 
     // Shows that the controller's browse knob moves through this list
     property bool highlighted: false
@@ -129,7 +129,7 @@ Rectangle {
 
                 anchors.fill: parent
                 anchors.leftMargin: 15
-                color: Theme.textColor
+                color: Theme.libraryInk
                 elide: Text.ElideRight
                 font.capitalization: Font.Capitalize
                 font.family: Theme.fontFamily

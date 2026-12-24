@@ -111,7 +111,7 @@ Rectangle {
         }
     }
 
-    color: Theme.backgroundColor
+    color: Theme.libraryPaper
     border.color: Theme.accentColor
     border.width: highlighted ? 2 : 0
 
@@ -125,7 +125,7 @@ Rectangle {
         anchors.leftMargin: 7
         anchors.rightMargin: 15
         anchors.topMargin: 7
-        color: Theme.sunkenBackgroundColor
+        color: Theme.libraryStripe
 
         ColumnLayout {
             anchors.fill: parent
@@ -185,7 +185,7 @@ Rectangle {
                             id: background
 
                             anchors.fill: parent
-                            color: depth == 0 ? Theme.midGray2 : 'transparent'
+                            color: depth == 0 ? (Theme.libraryDaylight ? "#d3dfef" : Theme.midGray2) : 'transparent'
 
                             MouseArea {
                                 id: rowMouseArea
@@ -210,7 +210,7 @@ Rectangle {
                                 anchors.leftMargin: 10 + 15 * depth
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                color: current ? Theme.midGray : 'transparent'
+                                color: current ? (Theme.libraryDaylight ? Theme.librarySelection : Theme.midGray) : 'transparent'
                                 width: 25
 
                                 // The features give the name of their icon
@@ -229,7 +229,7 @@ Rectangle {
                                 Label {
                                     id: indicator
 
-                                    color: Theme.textColor
+                                    color: Theme.libraryInk
                                     // "▶" is drawn as an emoji on Android
                                     font.bold: true
                                     font.pixelSize: 22
@@ -252,7 +252,7 @@ Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     clip: true
                                     elide: Text.ElideRight
-                                    color: Theme.textColor
+                                    color: Theme.libraryInk
                                     font.pixelSize: 14
                                     font.weight: depth == 0 ? Font.Bold : Font.Medium
                                     text: label
