@@ -15,7 +15,7 @@ import QtQuick.Layouts
 //   * Manual Loop IN / OUT / 4-BEAT / 1/2 / 2x / RELOOP + MT (Keylock) / Q / SLIP
 //   * Vertical Tempo Pitch Fader w/ `0%` reset, `RNG` (±6%..50%), and Pitch Bend `◀ / ▶`
 // - 6 Performance Modes (8 Pads each): HOT CUE | LOOP/ROLL | JUMP | STEMS | SAMPLER | PAD FX
-// - Tactile Pioneer Transport Footer: CUE | ▶ PLAY / || PAUSE | SYNC / MASTER
+// - Mirrored side transport in Pulso, footer on narrow decks and in full mode
 Rectangle {
     id: root
 
@@ -32,6 +32,8 @@ Rectangle {
         }
     }
     property bool controllerView: false
+    property real pairedWidth: width
+    readonly property bool sideTransport: simple && !zenMode && pairedWidth >= 264 && height >= 250
     readonly property bool heightRoom: (controllerView || simple) && height >= 268 && width >= 410
     readonly property bool daylight: Theme.libraryDaylight
 
@@ -417,6 +419,7 @@ Rectangle {
             // Vertical Tempo Pitch Column (Outside Edge like real CDJs)
             ColumnLayout {
                 Layout.fillHeight: true
+                Layout.maximumWidth: root.sideTransport ? Math.max(48, Math.min(84, Math.round(root.width * 0.16))) : -1
                 Layout.preferredWidth: root.phoneShort ? 30 : (root.ultraCompact ? 34 : 38)
                 spacing: 2
 
@@ -468,11 +471,19 @@ Rectangle {
                 ratePercent: root.ratePercent
             }
 
+            Item {
+                id: transportSide
+                visible: root.sideTransport
+                Layout.fillHeight: true
+                Layout.preferredWidth: Math.max(82, Math.min(152, Math.round(root.width * 0.28)))
+                Layout.minimumWidth: 82
+            }
+
             // Inner Pioneer Loop & Tempo/Utility Column (close to center mixer)
             ColumnLayout {
                 Layout.fillHeight: true
-                visible: !root.simple || (root.width >= 360 && !root.controllerView)
-                Layout.maximumWidth: root.simple ? 100 : -1
+                visible: !root.simple || (root.pairedWidth >= 360 && !root.controllerView)
+                Layout.maximumWidth: root.simple ? Math.min(100, Math.round(root.pairedWidth * 0.22)) : -1
                 Layout.preferredWidth: root.phoneShort ? 84 : (root.ultraCompact ? 86 : 94)
                 spacing: root.phoneShort ? 2 : 3
 
@@ -1194,52 +1205,60 @@ Rectangle {
             }
         }
 
-        // ---- 6. Tactile Pioneer Transport Footer: CUE / PLAY / SYNC-MASTER ----
-        RowLayout {
+        Item {
+            id: transportFooter
+            visible: !root.sideTransport
             Layout.fillWidth: true
             Layout.fillHeight: false
             Layout.preferredHeight: root.simple ? 44 : root.heightRoom ? 42 : root.phoneShort ? 28 : (root.ultraCompact ? 32 : (root.compact ? 36 : 42))
             Layout.minimumHeight: root.phoneShort ? 26 : 30
             Layout.maximumHeight: Layout.preferredHeight
-            spacing: root.phoneShort ? 4 : 5
+        }
+    }
 
-            LabarumButton {
-                compact: root.phoneShort
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredWidth: 72
-                active: cueControl.value > 0 || cueIndicatorCtrl.value > 0
-                activeColor: "#ff951c"
-                text: "CUE"
-                fontSize: root.simple ? 13 : root.ultraCompact ? 10 : 12
-                onPressed: cueControl.value = 1
-                onReleased: cueControl.value = 0
-            }
+    GridLayout {
+        parent: root.sideTransport ? transportSide : transportFooter
+        anchors.fill: parent
+        columns: root.sideTransport ? 1 : 3
+        rowSpacing: 4
+        columnSpacing: root.phoneShort ? 4 : 5
 
-            LabarumButton {
-                compact: root.phoneShort
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredWidth: 112
-                active: playingControl.value > 0
-                activeColor: "#24e07a"
-                text: playingControl.value > 0 ? "|| PAUSE" : "PLAY"
-                fontSize: root.simple ? 13 : root.ultraCompact ? 10 : 12
-                onClicked: playingControl.value = playingControl.value > 0 ? 0 : 1
-            }
+        LabarumButton {
+            compact: root.phoneShort
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredWidth: root.sideTransport ? -1 : 72
+            active: cueControl.value > 0 || cueIndicatorCtrl.value > 0
+            activeColor: "#ff951c"
+            text: "CUE"
+            fontSize: root.simple ? 13 : root.ultraCompact ? 10 : 12
+            onPressed: cueControl.value = 1
+            onReleased: cueControl.value = 0
+        }
 
-            LabarumButton {
-                compact: root.phoneShort
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredWidth: 74
-                active: syncControl.value > 0 || syncLeaderCtrl.value > 0
-                activeColor: syncLeaderCtrl.value > 0 ? "#ffb320" : "#29a8ff"
-                text: syncLeaderCtrl.value > 0 ? "MASTER" : "SYNC"
-                fontSize: root.simple ? 12 : root.ultraCompact ? 9 : 11
-                onClicked: syncControl.value = syncControl.value > 0 ? 0 : 1
-                onPressAndHold: syncLeaderCtrl.value = syncLeaderCtrl.value > 0 ? 0 : 1
-            }
+        LabarumButton {
+            compact: root.phoneShort
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredWidth: root.sideTransport ? -1 : 112
+            active: playingControl.value > 0
+            activeColor: "#24e07a"
+            text: playingControl.value > 0 ? "|| PAUSE" : "PLAY"
+            fontSize: root.simple ? 13 : root.ultraCompact ? 10 : 12
+            onClicked: playingControl.value = playingControl.value > 0 ? 0 : 1
+        }
+
+        LabarumButton {
+            compact: root.phoneShort
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredWidth: root.sideTransport ? -1 : 74
+            active: syncControl.value > 0 || syncLeaderCtrl.value > 0
+            activeColor: syncLeaderCtrl.value > 0 ? "#ffb320" : "#29a8ff"
+            text: syncLeaderCtrl.value > 0 ? "MASTER" : "SYNC"
+            fontSize: root.simple ? 12 : root.ultraCompact ? 9 : 11
+            onClicked: syncControl.value = syncControl.value > 0 ? 0 : 1
+            onPressAndHold: syncLeaderCtrl.value = syncLeaderCtrl.value > 0 ? 0 : 1
         }
     }
 }

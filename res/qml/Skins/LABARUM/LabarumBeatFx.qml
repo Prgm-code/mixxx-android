@@ -66,8 +66,8 @@ Rectangle {
 
     color: Theme.stagePanel
     border.color: root.isFxActive ? "#38bdf8" : Theme.stageEdge
-    border.width: root.isFxActive ? 2 : 1
-    radius: 8
+    border.width: root.isFxActive ? 2 : Theme.simpleStage ? 0 : 1
+    radius: Theme.simpleStage ? 0 : 8
     clip: true
     implicitWidth: root.compact ? 124 : 138
 
