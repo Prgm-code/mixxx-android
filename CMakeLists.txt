@@ -3210,6 +3210,7 @@ if(BUILD_TESTING)
     src/test/enginepregaintest.cpp
     src/test/enginesynctest.cpp
     src/test/fileinfo_test.cpp
+    src/test/folderanalysistest.cpp
     src/test/frametest.cpp
     src/test/globaltrackcache_test.cpp
     src/test/hotcuecontrol_test.cpp

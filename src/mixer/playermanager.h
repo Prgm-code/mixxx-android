@@ -277,6 +277,7 @@ class PlayerManager : public PlayerManagerInterface {
     // Must hold m_mutex before calling this method. Internal method that
     // creates a new preview deck.
     void addPreviewDeckInner();
+    void connectPreviewAnalysis(PreviewDeck* pPreviewDeck);
     // Must hold m_mutex before calling this method. Internal method that
     // creates a new microphone.
     void addMicrophoneInner();

@@ -14,6 +14,9 @@
 #include "analyzer/analyzertracksense.h"
 #include "analyzer/analyzerwaveform.h"
 #include "analyzer/constants.h"
+#ifdef Q_OS_ANDROID
+#include "control/pollingcontrolproxy.h"
+#endif
 #include "library/dao/analysisdao.h"
 #include "moc_analyzerthread.cpp"
 #include "sources/audiosourcestereoproxy.h"
@@ -249,8 +252,18 @@ AnalyzerThread::AnalysisResult AnalyzerThread::analyzeAudioSource(
     // Analysis starts now
     emitBusyProgress(kAnalyzerProgressNone);
 
+#ifdef Q_OS_ANDROID
+    const PollingControlProxy overload(QStringLiteral("[App]"),
+            QStringLiteral("audio_latency_overload"),
+            ControlFlag::AllowMissingOrInvalid);
+#endif
     mixxx::IndexRange remainingFrameRange = audioSource->frameIndexRange();
     while (!remainingFrameRange.empty()) {
+#ifdef Q_OS_ANDROID
+        if (overload.toBool()) {
+            QThread::msleep(2);
+        }
+#endif
         sleepWhileSuspended();
         if (isStopping()) {
             return AnalysisResult::Cancelled;

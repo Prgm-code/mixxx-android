@@ -3,6 +3,7 @@
 #include <QMutexLocker>
 #include <QRegularExpression>
 #include <QThread>
+#include <QTimer>
 
 #include "audio/types.h"
 #include "control/controlobject.h"
@@ -14,6 +15,7 @@
 #include "mixer/auxiliary.h"
 #include "mixer/deck.h"
 #include "mixer/microphone.h"
+#include "mixer/playerinfo.h"
 #include "mixer/previewdeck.h"
 #include "mixer/sampler.h"
 #include "mixer/samplerbank.h"
@@ -202,10 +204,7 @@ void PlayerManager::bindToLibrary(Library* pLibrary) {
     // Connect the player to the analyzer queue so that loaded tracks are
     // analyzed.
     foreach (PreviewDeck* pPreviewDeck, m_previewDecks) {
-        connect(pPreviewDeck,
-                &BaseTrackPlayer::newTrackLoaded,
-                this,
-                &PlayerManager::slotAnalyzeTrack);
+        connectPreviewAnalysis(pPreviewDeck);
     }
 }
 
@@ -499,6 +498,41 @@ void PlayerManager::addPreviewDeck() {
     slotChangeNumPreviewDecks(m_pCONumPreviewDecks->get() + 1);
 }
 
+void PlayerManager::connectPreviewAnalysis(PreviewDeck* pPreviewDeck) {
+#ifdef Q_OS_ANDROID
+    auto* pDelay = new QTimer(pPreviewDeck);
+    pDelay->setSingleShot(true);
+    pDelay->setInterval(900);
+    connect(pPreviewDeck, &BaseTrackPlayer::loadingTrack, pDelay, &QTimer::stop);
+    connect(pPreviewDeck, &BaseTrackPlayer::trackUnloaded, pDelay, &QTimer::stop);
+    connect(pPreviewDeck, &BaseTrackPlayer::newTrackLoaded, pDelay, qOverload<>(&QTimer::start));
+    connect(pDelay, &QTimer::timeout, this, [=, this]() {
+#ifdef __ANDROID_USB_DRIVE__
+        if (pPreviewDeck->hasPendingFetch()) {
+            pDelay->start();
+            return;
+        }
+#endif
+        const auto pTrack = pPreviewDeck->getLoadedTrack();
+        if (!pTrack) {
+            return;
+        }
+        const auto loaded = PlayerInfo::instance().getLoadedTracks();
+        for (auto it = loaded.cbegin(); it != loaded.cend(); ++it) {
+            if (it.value() == pTrack && !isPreviewDeckGroup(it.key())) {
+                return;
+            }
+        }
+        slotAnalyzeTrack(pTrack);
+    });
+#else
+    connect(pPreviewDeck,
+            &BaseTrackPlayer::newTrackLoaded,
+            this,
+            &PlayerManager::slotAnalyzeTrack);
+#endif
+}
+
 void PlayerManager::addPreviewDeckInner() {
     // Do not lock m_mutex here.
     ChannelHandleAndGroup handleGroup = m_pEngine->registerChannelGroup(
@@ -517,10 +551,7 @@ void PlayerManager::addPreviewDeckInner() {
             orientation,
             handleGroup);
     if (m_pTrackAnalysisScheduler) {
-        connect(pPreviewDeck,
-                &BaseTrackPlayer::newTrackLoaded,
-                this,
-                &PlayerManager::slotAnalyzeTrack);
+        connectPreviewAnalysis(pPreviewDeck);
     }
 
     m_players[handleGroup.handle()] = pPreviewDeck;
