@@ -42,6 +42,13 @@ QColor colorFromRgbCode(double colorValue) {
     return QColor(rgbValue);
 }
 
+bool isFolderModel(QAbstractItemModel* pModel) {
+    while (auto* const pProxyModel = qobject_cast<QAbstractProxyModel*>(pModel)) {
+        pModel = pProxyModel->sourceModel();
+    }
+    return qobject_cast<BrowseTableModel*>(pModel) != nullptr;
+}
+
 /// The folder browser has its own fixed columns
 int browseColumn(int column) {
     switch (static_cast<ColumnCache::Column>(column)) {
@@ -78,13 +85,7 @@ int QmlLibraryTrackListModel::sourceColumn(int column) const {
     if (auto* const pTrackTableModel = qobject_cast<BaseTrackTableModel*>(sourceModel())) {
         return pTrackTableModel->fieldIndex(static_cast<ColumnCache::Column>(column));
     }
-    // The folder browser is wrapped in a ProxyTrackModel, which keeps the
-    // columns of its source
-    QAbstractItemModel* pModel = sourceModel();
-    while (auto* const pProxyModel = qobject_cast<QAbstractProxyModel*>(pModel)) {
-        pModel = pProxyModel->sourceModel();
-    }
-    if (qobject_cast<BrowseTableModel*>(pModel)) {
+    if (isFolderModel(sourceModel())) {
         return browseColumn(column);
     }
     return column;
@@ -113,6 +114,26 @@ QmlLibraryTrackListModel::QmlLibraryTrackListModel(
         return;
     }
     pTrackModel->select();
+#ifdef Q_OS_ANDROID
+    if (isFolderModel(pModel)) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+        setHandleSourceDataChanges(false);
+#endif
+        connect(pModel,
+                &QAbstractItemModel::dataChanged,
+                this,
+                [this](const QModelIndex& first, const QModelIndex& last, const QList<int>& roles) {
+                    for (int column = 0; column < columnCount(); ++column) {
+                        const auto source = browseColumn(m_columns[column]->columnIdx());
+                        if (source >= first.column() && source <= last.column()) {
+                            emit dataChanged(index(first.row(), column),
+                                    index(last.row(), column),
+                                    roles);
+                        }
+                    }
+                });
+    }
+#endif
     setSourceModel(pModel);
 }
 
@@ -125,7 +146,7 @@ QVariant QmlLibraryTrackListModel::data(const QModelIndex& proxyIndex, int role)
         return {};
     }
     auto columnIdx = proxyIndex.column();
-    VERIFY_OR_DEBUG_ASSERT(columnIdx >= 0 || columnIdx < m_columns.size()) {
+    VERIFY_OR_DEBUG_ASSERT(columnIdx >= 0 && static_cast<size_t>(columnIdx) < m_columns.size()) {
         return {};
     }
 
@@ -183,8 +204,8 @@ QVariant QmlLibraryTrackListModel::data(const QModelIndex& proxyIndex, int role)
         // Use proxyIndex.column()
         return QIdentityProxyModel::data(proxyIndex, role);
     }
-    return QIdentityProxyModel::data(
-            proxyIndex.siblingAtColumn(sourceColumn(pColumn->columnIdx())), role);
+    return sourceModel()->data(
+            sourceModel()->index(proxyIndex.row(), sourceColumn(pColumn->columnIdx())), role);
 }
 
 int QmlLibraryTrackListModel::columnCount(const QModelIndex& parent) const {

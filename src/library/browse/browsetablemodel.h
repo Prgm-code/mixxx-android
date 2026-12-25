@@ -57,7 +57,7 @@ class BrowseTableModel final : public QStandardItemModel, public virtual TrackMo
     virtual ~BrowseTableModel();
 
     // initiate table population, store path
-    void setPath(mixxx::FileAccess path);
+    void setPath(mixxx::FileAccess path, mixxx::DbConnectionPoolPtr pPool = {});
 
     /// Stop the BrowseThread, potentially still running and population
     /// the model, by setting an empty path in order to avoid its update
@@ -121,6 +121,10 @@ class BrowseTableModel final : public QStandardItemModel, public virtual TrackMo
     RecordingManager* m_pRecordingManager;
     BrowseThreadPointer m_pBrowseThread;
     QString m_currentDirectory;
+#ifdef Q_OS_ANDROID
+    void refreshLoadedAnalysis();
+    QHash<QString, QPersistentModelIndex> m_rowsByLocation;
+#endif
     QString m_previewDeckGroup;
     int m_columnIndexBySortColumnId[static_cast<int>(TrackModel::SortColumnId::IdMax)];
     QMap<int, TrackModel::SortColumnId> m_sortColumnIdByColumnIndex;

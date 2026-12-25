@@ -8,6 +8,11 @@
 #include "moc_browsethread.cpp"
 #include "sources/soundsourceproxy.h"
 #include "util/datetime.h"
+#ifdef Q_OS_ANDROID
+#include "library/browse/folderanalysis.h"
+#include "util/db/dbconnectionpooled.h"
+#include "util/db/dbconnectionpooler.h"
+#endif
 #include "util/trace.h"
 #ifdef __ANDROID_USB_DRIVE__
 #include "library/usbdrive/androidusbdrive.h"
@@ -15,6 +20,31 @@
 
 namespace {
 constexpr int kRowBatchSize = 10;
+
+#ifdef Q_OS_ANDROID
+using mixxx::FolderAnalysis;
+
+QHash<QString, FolderAnalysis> loadFolderAnalysis(
+        const mixxx::DbConnectionPoolPtr& pPool, const QString& directory) {
+    if (!pPool) {
+        return {};
+    }
+    const mixxx::DbConnectionPooler pooler(pPool);
+    if (!pooler.isPooling()) {
+        return {};
+    }
+    return FolderAnalysis::read(mixxx::DbConnectionPooled(pPool), directory);
+}
+
+void applyFolderAnalysis(const QList<QStandardItem*>& row,
+        const QHash<QString, FolderAnalysis>& analysis,
+        const QString& location) {
+    const auto it = analysis.constFind(location);
+    if (it != analysis.cend()) {
+        it->apply(row[COLUMN_BPM], row[COLUMN_KEY]);
+    }
+}
+#endif
 } // namespace
 
 QWeakPointer<BrowseThread> BrowseThread::m_weakInstanceRef;
@@ -66,9 +96,12 @@ BrowseThreadPointer BrowseThread::getInstanceRef() {
     return strong;
 }
 
-void BrowseThread::executePopulation(mixxx::FileAccess path, BrowseTableModel* client) {
+void BrowseThread::executePopulation(mixxx::FileAccess path,
+        BrowseTableModel* client,
+        mixxx::DbConnectionPoolPtr pPool) {
     m_path_mutex.lock();
     m_path = std::move(path);
+    m_pPool = std::move(pPool);
     m_model_observer = client;
     m_path_mutex.unlock();
     m_locationUpdated.wakeAll();
@@ -118,6 +151,9 @@ public:
 void BrowseThread::populateModel() {
     m_path_mutex.lock();
     auto thisPath = m_path;
+#ifdef Q_OS_ANDROID
+    const auto pPool = m_pPool;
+#endif
     BrowseTableModel* thisModelObserver = m_model_observer;
     m_path_mutex.unlock();
 
@@ -126,6 +162,10 @@ void BrowseThread::populateModel() {
         qWarning() << "Skipping" << thisPath.info();
         return;
     }
+
+#ifdef Q_OS_ANDROID
+    const auto analysis = loadFolderAnalysis(pPool, thisPath.info().location());
+#endif
 
 #ifdef __ANDROID_USB_DRIVE__
     // A folder of a USB drive Mixxx reads itself: its files are not copied
@@ -166,6 +206,9 @@ void BrowseThread::populateModel() {
             setText(COLUMN_FILE_MODIFIED_TIME,
                     mixxx::displayLocalDateTime(entry.modified),
                     entry.modified);
+#ifdef Q_OS_ANDROID
+            applyFolderAnalysis(rowItems, analysis, location);
+#endif
             driveRows.append(rowItems);
         }
         emit rowsAppended(driveRows, thisModelObserver);
@@ -357,6 +400,9 @@ void BrowseThread::populateModel() {
             row_data.insert(COLUMN_REPLAYGAIN, item);
         }
 
+#ifdef Q_OS_ANDROID
+        applyFolderAnalysis(row_data, analysis, fileAccess.info().location());
+#endif
         rows.append(row_data);
         row_data.clear();
         ++row;

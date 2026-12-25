@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QPointer>
+
 #include "mixer/basetrackplayer.h"
 
 class PreviewDeck : public BaseTrackPlayerImpl {
@@ -12,4 +14,16 @@ class PreviewDeck : public BaseTrackPlayerImpl {
             EngineChannel::ChannelOrientation defaultOrientation,
             const ChannelHandleAndGroup& handleGroup);
     ~PreviewDeck() override = default;
+
+#ifdef __ANDROID_USB_DRIVE__
+    void setPendingFetch(QObject* pFetch) {
+        m_pPendingFetch = pFetch;
+    }
+    bool hasPendingFetch() const {
+        return !m_pPendingFetch.isNull();
+    }
+
+  private:
+    QPointer<QObject> m_pPendingFetch;
+#endif
 };

@@ -7,6 +7,9 @@
 
 #include "library/browse/browsetablemodel.h"
 #include "library/browse/browsethread.h"
+#ifdef Q_OS_ANDROID
+#include "library/browse/folderanalysis.h"
+#endif
 #include "library/tabledelegates/previewbuttondelegate.h"
 #include "library/trackcollection.h"
 #include "library/trackcollectionmanager.h"
@@ -202,14 +205,14 @@ const QList<int>& BrowseTableModel::searchColumns() const {
     return m_searchColumns;
 }
 
-void BrowseTableModel::setPath(mixxx::FileAccess path) {
+void BrowseTableModel::setPath(mixxx::FileAccess path, mixxx::DbConnectionPoolPtr pPool) {
     VERIFY_OR_DEBUG_ASSERT(m_pBrowseThread) {
         return;
     }
 
     if (path.info().hasLocation() && path.info().isDir()) {
         m_currentDirectory = path.info().location();
-        m_pBrowseThread->executePopulation(std::move(path), this);
+        m_pBrowseThread->executePopulation(std::move(path), this, std::move(pPool));
     } else {
         m_currentDirectory = {};
         m_pBrowseThread->executePopulation({}, this);
@@ -360,8 +363,41 @@ QMimeData* BrowseTableModel::mimeData(const QModelIndexList& indexes) const {
     return mimeData;
 }
 
+#ifdef Q_OS_ANDROID
+void BrowseTableModel::refreshLoadedAnalysis() {
+    if (m_rowsByLocation.isEmpty()) {
+        return;
+    }
+    const auto loaded = PlayerInfo::instance().getLoadedTracks();
+    for (const auto& pTrack : loaded) {
+        if (!pTrack) {
+            continue;
+        }
+        const auto index = m_rowsByLocation.value(pTrack->getLocation());
+        if (!index.isValid()) {
+            continue;
+        }
+        connect(pTrack.get(),
+                &Track::bpmChanged,
+                this,
+                &BrowseTableModel::refreshLoadedAnalysis,
+                Qt::UniqueConnection);
+        connect(pTrack.get(),
+                &Track::keyChanged,
+                this,
+                &BrowseTableModel::refreshLoadedAnalysis,
+                Qt::UniqueConnection);
+        const mixxx::FolderAnalysis analysis{pTrack->getBpm(), pTrack->getKeyText()};
+        analysis.apply(item(index.row(), COLUMN_BPM), item(index.row(), COLUMN_KEY));
+    }
+}
+#endif
+
 void BrowseTableModel::slotClear(BrowseTableModel* caller_object) {
     if (caller_object == this) {
+#ifdef Q_OS_ANDROID
+        m_rowsByLocation.clear();
+#endif
         removeRows(0, rowCount());
     }
 }
@@ -375,7 +411,14 @@ void BrowseTableModel::slotInsert(const BrowseTableItems& rows,
         //qDebug() << "BrowseTableModel::slotInsert";
         for (int i = 0; i < rows.size(); ++i) {
             appendRow(rows.at(i));
+#ifdef Q_OS_ANDROID
+            const auto location = index(rowCount() - 1, COLUMN_NATIVELOCATION);
+            m_rowsByLocation.insert(location.data(Qt::UserRole).toString(), location);
+#endif
         }
+#ifdef Q_OS_ANDROID
+        refreshLoadedAnalysis();
+#endif
         emit restoreModelState();
     }
 }
@@ -502,7 +545,22 @@ bool BrowseTableModel::setData(
 }
 
 void BrowseTableModel::trackChanged(
-        const QString& group, TrackPointer pNewTrack, TrackPointer) {
+        const QString& group, TrackPointer pNewTrack, [[maybe_unused]] TrackPointer pOldTrack) {
+#ifdef Q_OS_ANDROID
+    if (pOldTrack && !PlayerInfo::instance().isTrackLoaded(pOldTrack)) {
+        disconnect(pOldTrack.get(),
+                &Track::bpmChanged,
+                this,
+                &BrowseTableModel::refreshLoadedAnalysis);
+        disconnect(pOldTrack.get(),
+                &Track::keyChanged,
+                this,
+                &BrowseTableModel::refreshLoadedAnalysis);
+    }
+    if (pNewTrack) {
+        refreshLoadedAnalysis();
+    }
+#endif
     if (group == m_previewDeckGroup) {
         for (int row = 0; row < rowCount(); ++row) {
             QModelIndex i = index(row, COLUMN_PREVIEW);

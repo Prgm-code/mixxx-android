@@ -334,7 +334,11 @@ void BrowseFeature::activateChild(const QModelIndex& index) {
             }
         }
         emit saveModelState();
+#ifdef Q_OS_ANDROID
+        m_browseModel.setPath(std::move(dirAccess), m_pLibrary->dbConnectionPool());
+#else
         m_browseModel.setPath(std::move(dirAccess));
+#endif
     }
     emit showTrackModel(&m_proxyModel);
     // Search is restored in Library::slotShowTrackModel, disable it where it's useless

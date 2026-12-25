@@ -11,6 +11,7 @@
 #include <QWaitCondition>
 #include <QWeakPointer>
 
+#include "util/db/dbconnectionpool.h"
 #include "util/fileaccess.h"
 
 // This class is a singleton and represents a thread
@@ -32,7 +33,9 @@ class BrowseThread : public QThread {
     Q_OBJECT
   public:
     virtual ~BrowseThread();
-    void executePopulation(mixxx::FileAccess path, BrowseTableModel* client);
+    void executePopulation(mixxx::FileAccess path,
+            BrowseTableModel* client,
+            mixxx::DbConnectionPoolPtr pPool = {});
     void run();
     static BrowseThreadPointer getInstanceRef();
 
@@ -52,6 +55,7 @@ class BrowseThread : public QThread {
     // You must hold m_path_mutex to touch m_path or m_model_observer
     QMutex m_path_mutex;
     mixxx::FileAccess m_path;
+    mixxx::DbConnectionPoolPtr m_pPool;
     BrowseTableModel* m_model_observer;
 
     static QWeakPointer<BrowseThread> m_weakInstanceRef;
